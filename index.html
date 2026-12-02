@@ -3804,24 +3804,77 @@
         // ==========================================
         // 13. WHATSAPP SHARE MODAL
         // ==========================================
-        function triggerWhatsAppModal(s) {
-            const defaultTmpl = document.getElementById("admWhatsAppTemplate")?.value || "";
-            const tmpl = localStorage.getItem(STORAGE_WA_TEMPLATE_KEY) || defaultTmpl;
-            const msg = tmpl
-                .replace(/\{date\}/g, s.date || s.Date || "")
-                .replace(/\{shift\}/g, s.shift || s.Shift || "")
-                .replace(/\{department\}/g, s.department || s.Department || "")
-                .replace(/\{yield\}/g, Number(s.overallSellableYield ?? s.OverallSellableYield ?? 0).toFixed(2))
-                .replace(/\{sellable\}/g, Number(s.totalSellableSqM ?? s.TotalSellableSqM ?? 0).toFixed(2))
-                .replace(/\{cgrade\}/g, Number(s.overallCGradePct ?? s.OverallCGradePct ?? 0).toFixed(2))
-                .replace(/\{cgradeSq\}/g, Number(s.totalCGradeSqM ?? s.TotalCGradeSqM ?? 0).toFixed(2))
-                .replace(/\{damage\}/g, Number(s.overallDamagePct ?? s.OverallDamagePct ?? 0).toFixed(2))
-                .replace(/\{damageSq\}/g, Number(s.totalDamagesSqM ?? s.TotalDamagesSqM ?? 0).toFixed(2))
-                .replace(/\{sorted\}/g, Number(s.totalSortedSqM ?? s.TotalSortedSqM ?? 0).toFixed(2));
-
-            document.getElementById("whatsappModalText").value = msg;
-            document.getElementById("whatsappModal").classList.remove("hidden");
+    function triggerWhatsAppModal(s) {
+        // Calculate extra values from the saved entry
+        const entryId = s.EntryID;
+        let totalSortedPcs = 0;
+        let totalBeforeSq = 0;
+    
+        (appData.productionItems || []).forEach(item => {
+            if (item.EntryID !== entryId) return;
+            totalSortedPcs += (parseFloat(item.SortedPcs) || 0) + (parseFloat(item.BeforeSquaringDamages) || 0);
+            totalBeforeSq += parseFloat(item.BeforeSquaringDamages) || 0;
+        });
+    
+        // Group stoppages
+        let totalDT = 0;
+        const productionStops = [];
+        const electricalStops = [];
+        const mechanicalStops = [];
+        const qualityStops = [];
+        const otherStops = [];
+    
+        (appData.downtimes || []).forEach(d => {
+            if (d.EntryID !== entryId) return;
+            const mins = parseFloat(d.DurationMinutes) || 0;
+            totalDT += mins;
+            const line = `${d.SubDowntime || "Unknown"}-${mins}min`;
+            const major = (d.MajorCategory || "").toLowerCase();
+    
+            if (major.includes("production") || major.includes("planned")) {
+                productionStops.push(line);
+            } else if (major.includes("electrical")) {
+                electricalStops.push(line);
+            } else if (major.includes("mechanical")) {
+                mechanicalStops.push(line);
+            } else if (major.includes("quality")) {
+                qualityStops.push(line);
+            } else {
+                otherStops.push(line);
+            }
+        });
+    
+        // Get template
+        const defaultTmpl = document.getElementById("admWhatsAppTemplate")?.value || "";
+        let tmpl = localStorage.getItem(STORAGE_WA_TEMPLATE_KEY) || defaultTmpl;
+    
+        // Replace all placeholders
+        let msg = tmpl
+            .replace(/\{date\}/g, s.date || s.Date || "")
+            .replace(/\{shift\}/g, s.shift || s.Shift || "")
+            .replace(/\{department\}/g, (s.department || s.Department || "").toUpperCase())
+            .replace(/\{yield\}/g, Number(s.overallSellableYield ?? s.OverallSellableYield ?? 0).toFixed(1))
+            .replace(/\{sellable\}/g, Number(s.totalSellableSqM ?? s.TotalSellableSqM ?? 0).toFixed(0))
+            .replace(/\{cgrade\}/g, Number(s.overallCGradePct ?? s.OverallCGradePct ?? 0).toFixed(1))
+            .replace(/\{cgradeSq\}/g, Number(s.totalCGradeSqM ?? s.TotalCGradeSqM ?? 0).toFixed(0))
+            .replace(/\{damage\}/g, Number(s.overallDamagePct ?? s.OverallDamagePct ?? 0).toFixed(1))
+            .replace(/\{damageSq\}/g, Number(s.totalDamagesSqM ?? s.TotalDamagesSqM ?? 0).toFixed(0))
+            .replace(/\{sorted\}/g, Number(s.totalSortedSqM ?? s.TotalSortedSqM ?? 0).toFixed(0))
+            .replace(/\{totalSortedPcs\}/g, totalSortedPcs)
+            .replace(/\{beforeSq\}/g, totalBeforeSq)
+            .replace(/\{totalDT\}/g, totalDT)
+            .replace(/\{productionStops\}/g, productionStops.length ? productionStops.join("\n") : "-")
+            .replace(/\{electricalStops\}/g, electricalStops.length ? electricalStops.join("\n") : "-")
+            .replace(/\{mechanicalStops\}/g, mechanicalStops.length ? mechanicalStops.join("\n") : "-")
+            .replace(/\{qualityStops\}/g, qualityStops.length ? qualityStops.join("\n") : "-");
+    
+        if (otherStops.length > 0) {
+            msg += `\nOther\n${otherStops.join("\n")}`;
         }
+    
+        document.getElementById("whatsappModalText").value = msg;
+        document.getElementById("whatsappModal").classList.remove("hidden");
+    }
 
         function closeWhatsAppModal() {
             document.getElementById("whatsappModal").classList.add("hidden");
