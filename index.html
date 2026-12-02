@@ -1583,11 +1583,11 @@
                 return `
                     <tr class="hover:bg-slate-50">
                         <td class="p-2.5 text-slate-500 whitespace-nowrap">${formattedTime}</td>
-                        <td class="p-2.5 font-semibold text-slate-800">${l.UserEmail}</td>
-                        <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${l.UserRole}</span></td>
-                        <td class="p-2.5"><span class="px-2 py-0.5 rounded-full font-semibold ${catBadge}">${l.Category}</span></td>
-                        <td class="p-2.5 font-semibold text-slate-900">${l.Action}</td>
-                        <td class="p-2.5 text-slate-600">${l.Details}</td>
+                        <td class="p-2.5 font-semibold text-slate-800">${escapeHtml(l.UserEmail)}</td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${escapeHtml(l.UserRole)}</span></td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded-full font-semibold ${catBadge}">${escapeHtml(l.Category)}</span></td>
+                        <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(l.Action)}</td>
+                        <td class="p-2.5 text-slate-600">${escapeHtml(l.Details)}</td>
                     </tr>`;
             }).join("");
         }
@@ -1617,6 +1617,8 @@
             const ok = await customConfirm("Clear all recorded activity & audit logs from this device?", "Clear Audit Logs");
             if (!ok) return;
             appData.activityLogs = [];
+            persistLocalState(false);
+            enqueueSyncTask("activityLogsClear", { by: currentUser.email });
             recordActivityLog("Admin", "Audit Logs Cleared", "Owner cleared previous audit log entries.");
             renderAuditLogsTable();
             showToast("Audit logs cleared.", "info");
@@ -1790,6 +1792,11 @@
             } finally {
                 isSyncing = false;
             }
+            // Items added while syncing: send them now (only if the last pass made progress)
+            if (syncQueue.length > 0 && navigator.onLine && !window._ltRetryLock) {
+                window._ltRetryLock = true;
+                setTimeout(() => { window._ltRetryLock = false; flushSyncQueue(); }, 4000);
+            }
         }
 
         function updateSyncStatusBadge() {
@@ -1914,18 +1921,26 @@
         }
 
         function saveBrandingSettings() {
-            if (!currentUser || currentUser.role !== "Owner") {
-                showToast("Only Owner can update branding.", "error");
-                return;
-            }
-            const logoUrl = document.getElementById("brandLogoUrl").value.trim();
-            const color = document.getElementById("brandColor").value;
-            localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify({ logoUrl, color }));
-            applyTheme(color, logoUrl);
-            recordActivityLog("Admin", "Updated App Branding", `Theme color: ${color}, Custom logo: ${logoUrl ? "Yes" : "Default LT"}`);
-            showToast("Branding and theme applied!", "success");
+          if (!currentUser || currentUser.role !== "Owner") {
+            showToast("Only Owner can change branding.", "error");
+            return;
+          }
+        
+          const logoUrl = document.getElementById("brandLogoUrl").value.trim();
+          const color = document.getElementById("brandColor").value || "#10b981";
+        
+          // Apply immediately on this device
+          applyTheme(color, logoUrl);
+        
+          // Save locally
+          localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify({ color, logoUrl }));
+        
+          // Save to cloud so other devices get it
+          enqueueSyncTask("branding", { logoUrl, color });
+        
+          recordActivityLog("Admin", "Updated Branding", `Color: ${color} | Logo: ${logoUrl || "None"}`);
+          showToast("Branding saved. Other devices will update after refresh.", "success");
         }
-
         function saveWhatsAppTemplate() {
             if (!currentUser || currentUser.role !== "Owner") {
                 showToast("Only Owner can update WhatsApp template.", "error");
@@ -2033,6 +2048,7 @@
                     if (Array.isArray(data.tileTypes) && data.tileTypes.length > 0) appData.tileTypes = data.tileTypes;
                     if (Array.isArray(data.downtimeCategories) && data.downtimeCategories.length > 0) appData.downtimeCategories = data.downtimeCategories;
                     if (data.standardLineSpeeds) appData.standardLineSpeeds = { ...DEFAULT_STANDARD_SPEEDS, ...data.standardLineSpeeds };
+                    if (data.branding) {const b = data.branding;applyTheme(b.color || "#10b981", b.logoUrl || "");localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify(b));}
                     persistLocalState(false);
                     return true;
                 }
@@ -2157,7 +2173,7 @@
 
             userRec.Password = newPass;
             persistLocalState();
-            enqueueSyncTask("userUpdate", { email: userRec.Email, role: userRec.Role, name: userRec.Name, status: userRec.Status });
+            enqueueSyncTask("userUpdate", { email: userRec.Email, password: userRec.Password, role: userRec.Role, name: userRec.Name, status: userRec.Status });
             recordActivityLog("Security", "Password Changed", `${currentUser.email} changed their account password.`);
             closeChangePasswordModal();
             renderAdminTables();
@@ -2237,9 +2253,12 @@
 
         async function syncRemoteDataQuietly(showOkToast = false) {
             if (!navigator.onLine) return;
+            // Never overwrite local data while there are unsynced changes waiting
+            if (syncQueue.length > 0) return;
             try {
                 const res = await fetch(`${API_URL}?action=getAppData&_=${Date.now()}`);
                 const data = await res.json();
+                if (syncQueue.length > 0) return;
                 if (!data || data.status !== "success") {
                     console.warn("getAppData failed", data);
                     return;
@@ -2258,7 +2277,14 @@
                 if (data.standardLineSpeeds && typeof data.standardLineSpeeds === "object")
                     appData.standardLineSpeeds = { ...DEFAULT_STANDARD_SPEEDS, ...data.standardLineSpeeds };
                 if (Array.isArray(data.activityLogs))
-                    appData.activityLogs = data.activityLogs;
+                    appData.activityLogs = data.activityLogs
+                        .slice()
+                        .sort((a, b) => String(b.Timestamp).localeCompare(String(a.Timestamp)))
+                        .slice(0, 500);
+                if (data.branding && typeof data.branding === "object") {
+                    applyTheme(data.branding.color || "#10b981", data.branding.logoUrl || "");
+                    try { localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify(data.branding)); } catch (e) {}
+                }
 
                 normalizeAppData();
                 persistLocalState();
@@ -3804,24 +3830,77 @@
         // ==========================================
         // 13. WHATSAPP SHARE MODAL
         // ==========================================
-        function triggerWhatsAppModal(s) {
-            const defaultTmpl = document.getElementById("admWhatsAppTemplate")?.value || "";
-            const tmpl = localStorage.getItem(STORAGE_WA_TEMPLATE_KEY) || defaultTmpl;
-            const msg = tmpl
-                .replace(/\{date\}/g, s.date || s.Date || "")
-                .replace(/\{shift\}/g, s.shift || s.Shift || "")
-                .replace(/\{department\}/g, s.department || s.Department || "")
-                .replace(/\{yield\}/g, Number(s.overallSellableYield ?? s.OverallSellableYield ?? 0).toFixed(2))
-                .replace(/\{sellable\}/g, Number(s.totalSellableSqM ?? s.TotalSellableSqM ?? 0).toFixed(2))
-                .replace(/\{cgrade\}/g, Number(s.overallCGradePct ?? s.OverallCGradePct ?? 0).toFixed(2))
-                .replace(/\{cgradeSq\}/g, Number(s.totalCGradeSqM ?? s.TotalCGradeSqM ?? 0).toFixed(2))
-                .replace(/\{damage\}/g, Number(s.overallDamagePct ?? s.OverallDamagePct ?? 0).toFixed(2))
-                .replace(/\{damageSq\}/g, Number(s.totalDamagesSqM ?? s.TotalDamagesSqM ?? 0).toFixed(2))
-                .replace(/\{sorted\}/g, Number(s.totalSortedSqM ?? s.TotalSortedSqM ?? 0).toFixed(2));
-
-            document.getElementById("whatsappModalText").value = msg;
-            document.getElementById("whatsappModal").classList.remove("hidden");
+    function triggerWhatsAppModal(s) {
+        // Calculate extra values from the saved entry
+        const entryId = s.EntryID;
+        let totalSortedPcs = 0;
+        let totalBeforeSq = 0;
+    
+        (appData.productionItems || []).forEach(item => {
+            if (item.EntryID !== entryId) return;
+            totalSortedPcs += (parseFloat(item.SortedPcs) || 0) + (parseFloat(item.BeforeSquaringDamages) || 0);
+            totalBeforeSq += parseFloat(item.BeforeSquaringDamages) || 0;
+        });
+    
+        // Group stoppages
+        let totalDT = 0;
+        const productionStops = [];
+        const electricalStops = [];
+        const mechanicalStops = [];
+        const qualityStops = [];
+        const otherStops = [];
+    
+        (appData.downtimes || []).forEach(d => {
+            if (d.EntryID !== entryId) return;
+            const mins = parseFloat(d.DurationMinutes) || 0;
+            totalDT += mins;
+            const line = `${d.SubDowntime || "Unknown"}-${mins}min`;
+            const major = (d.MajorCategory || "").toLowerCase();
+    
+            if (major.includes("production") || major.includes("planned")) {
+                productionStops.push(line);
+            } else if (major.includes("electrical")) {
+                electricalStops.push(line);
+            } else if (major.includes("mechanical")) {
+                mechanicalStops.push(line);
+            } else if (major.includes("quality")) {
+                qualityStops.push(line);
+            } else {
+                otherStops.push(line);
+            }
+        });
+    
+        // Get template
+        const defaultTmpl = document.getElementById("admWhatsAppTemplate")?.value || "";
+        let tmpl = localStorage.getItem(STORAGE_WA_TEMPLATE_KEY) || defaultTmpl;
+    
+        // Replace all placeholders
+        let msg = tmpl
+            .replace(/\{date\}/g, s.date || s.Date || "")
+            .replace(/\{shift\}/g, s.shift || s.Shift || "")
+            .replace(/\{department\}/g, (s.department || s.Department || "").toUpperCase())
+            .replace(/\{yield\}/g, Number(s.overallSellableYield ?? s.OverallSellableYield ?? 0).toFixed(1))
+            .replace(/\{sellable\}/g, Number(s.totalSellableSqM ?? s.TotalSellableSqM ?? 0).toFixed(0))
+            .replace(/\{cgrade\}/g, Number(s.overallCGradePct ?? s.OverallCGradePct ?? 0).toFixed(1))
+            .replace(/\{cgradeSq\}/g, Number(s.totalCGradeSqM ?? s.TotalCGradeSqM ?? 0).toFixed(0))
+            .replace(/\{damage\}/g, Number(s.overallDamagePct ?? s.OverallDamagePct ?? 0).toFixed(1))
+            .replace(/\{damageSq\}/g, Number(s.totalDamagesSqM ?? s.TotalDamagesSqM ?? 0).toFixed(0))
+            .replace(/\{sorted\}/g, Number(s.totalSortedSqM ?? s.TotalSortedSqM ?? 0).toFixed(0))
+            .replace(/\{totalSortedPcs\}/g, totalSortedPcs)
+            .replace(/\{beforeSq\}/g, totalBeforeSq)
+            .replace(/\{totalDT\}/g, totalDT)
+            .replace(/\{productionStops\}/g, productionStops.length ? productionStops.join("\n") : "-")
+            .replace(/\{electricalStops\}/g, electricalStops.length ? electricalStops.join("\n") : "-")
+            .replace(/\{mechanicalStops\}/g, mechanicalStops.length ? mechanicalStops.join("\n") : "-")
+            .replace(/\{qualityStops\}/g, qualityStops.length ? qualityStops.join("\n") : "-");
+    
+        if (otherStops.length > 0) {
+            msg += `\nOther\n${otherStops.join("\n")}`;
         }
+    
+        document.getElementById("whatsappModalText").value = msg;
+        document.getElementById("whatsappModal").classList.remove("hidden");
+    }
 
         function closeWhatsAppModal() {
             document.getElementById("whatsappModal").classList.add("hidden");
@@ -3897,7 +3976,7 @@
                 }
 
                 persistLocalState();
-                enqueueSyncTask("userSave", { email, name, role, status });
+                enqueueSyncTask("userSave", { email, name, password: finalPass, role, status, originalEmail: origEmail });
                 recordActivityLog("Admin", "Updated User Account", `Updated ${email} (${name}, Role: ${role}, Status: ${status})`);
                 resetUserForm();
                 renderAdminTables();
@@ -3917,7 +3996,7 @@
 
             appData.users.push({ Email: email, Name: name, Password: password, Role: role, Status: status });
             persistLocalState();
-            enqueueSyncTask("userSave", { email, name, role, status });
+            enqueueSyncTask("userSave", { email, name, password, role, status });
             recordActivityLog("Admin", "Created User Account", `Added ${email} (${name}, Role: ${role}, Status: ${status})`);
             resetUserForm();
             renderAdminTables();
