@@ -1914,26 +1914,18 @@
         }
 
         function saveBrandingSettings() {
-          if (!currentUser || currentUser.role !== "Owner") {
-            showToast("Only Owner can change branding.", "error");
-            return;
-          }
-        
-          const logoUrl = document.getElementById("brandLogoUrl").value.trim();
-          const color = document.getElementById("brandColor").value || "#10b981";
-        
-          // Apply immediately on this device
-          applyTheme(color, logoUrl);
-        
-          // Save locally
-          localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify({ color, logoUrl }));
-        
-          // Save to cloud so other devices get it
-          enqueueSyncTask("branding", { logoUrl, color });
-        
-          recordActivityLog("Admin", "Updated Branding", `Color: ${color} | Logo: ${logoUrl || "None"}`);
-          showToast("Branding saved. Other devices will update after refresh.", "success");
+            if (!currentUser || currentUser.role !== "Owner") {
+                showToast("Only Owner can update branding.", "error");
+                return;
+            }
+            const logoUrl = document.getElementById("brandLogoUrl").value.trim();
+            const color = document.getElementById("brandColor").value;
+            localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify({ logoUrl, color }));
+            applyTheme(color, logoUrl);
+            recordActivityLog("Admin", "Updated App Branding", `Theme color: ${color}, Custom logo: ${logoUrl ? "Yes" : "Default LT"}`);
+            showToast("Branding and theme applied!", "success");
         }
+
         function saveWhatsAppTemplate() {
             if (!currentUser || currentUser.role !== "Owner") {
                 showToast("Only Owner can update WhatsApp template.", "error");
@@ -2041,7 +2033,6 @@
                     if (Array.isArray(data.tileTypes) && data.tileTypes.length > 0) appData.tileTypes = data.tileTypes;
                     if (Array.isArray(data.downtimeCategories) && data.downtimeCategories.length > 0) appData.downtimeCategories = data.downtimeCategories;
                     if (data.standardLineSpeeds) appData.standardLineSpeeds = { ...DEFAULT_STANDARD_SPEEDS, ...data.standardLineSpeeds };
-                    if (data.branding) {const b = data.branding;applyTheme(b.color || "#10b981", b.logoUrl || "");localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify(b));}
                     persistLocalState(false);
                     return true;
                 }
@@ -3813,77 +3804,24 @@
         // ==========================================
         // 13. WHATSAPP SHARE MODAL
         // ==========================================
-    function triggerWhatsAppModal(s) {
-        // Calculate extra values from the saved entry
-        const entryId = s.EntryID;
-        let totalSortedPcs = 0;
-        let totalBeforeSq = 0;
-    
-        (appData.productionItems || []).forEach(item => {
-            if (item.EntryID !== entryId) return;
-            totalSortedPcs += (parseFloat(item.SortedPcs) || 0) + (parseFloat(item.BeforeSquaringDamages) || 0);
-            totalBeforeSq += parseFloat(item.BeforeSquaringDamages) || 0;
-        });
-    
-        // Group stoppages
-        let totalDT = 0;
-        const productionStops = [];
-        const electricalStops = [];
-        const mechanicalStops = [];
-        const qualityStops = [];
-        const otherStops = [];
-    
-        (appData.downtimes || []).forEach(d => {
-            if (d.EntryID !== entryId) return;
-            const mins = parseFloat(d.DurationMinutes) || 0;
-            totalDT += mins;
-            const line = `${d.SubDowntime || "Unknown"}-${mins}min`;
-            const major = (d.MajorCategory || "").toLowerCase();
-    
-            if (major.includes("production") || major.includes("planned")) {
-                productionStops.push(line);
-            } else if (major.includes("electrical")) {
-                electricalStops.push(line);
-            } else if (major.includes("mechanical")) {
-                mechanicalStops.push(line);
-            } else if (major.includes("quality")) {
-                qualityStops.push(line);
-            } else {
-                otherStops.push(line);
-            }
-        });
-    
-        // Get template
-        const defaultTmpl = document.getElementById("admWhatsAppTemplate")?.value || "";
-        let tmpl = localStorage.getItem(STORAGE_WA_TEMPLATE_KEY) || defaultTmpl;
-    
-        // Replace all placeholders
-        let msg = tmpl
-            .replace(/\{date\}/g, s.date || s.Date || "")
-            .replace(/\{shift\}/g, s.shift || s.Shift || "")
-            .replace(/\{department\}/g, (s.department || s.Department || "").toUpperCase())
-            .replace(/\{yield\}/g, Number(s.overallSellableYield ?? s.OverallSellableYield ?? 0).toFixed(1))
-            .replace(/\{sellable\}/g, Number(s.totalSellableSqM ?? s.TotalSellableSqM ?? 0).toFixed(0))
-            .replace(/\{cgrade\}/g, Number(s.overallCGradePct ?? s.OverallCGradePct ?? 0).toFixed(1))
-            .replace(/\{cgradeSq\}/g, Number(s.totalCGradeSqM ?? s.TotalCGradeSqM ?? 0).toFixed(0))
-            .replace(/\{damage\}/g, Number(s.overallDamagePct ?? s.OverallDamagePct ?? 0).toFixed(1))
-            .replace(/\{damageSq\}/g, Number(s.totalDamagesSqM ?? s.TotalDamagesSqM ?? 0).toFixed(0))
-            .replace(/\{sorted\}/g, Number(s.totalSortedSqM ?? s.TotalSortedSqM ?? 0).toFixed(0))
-            .replace(/\{totalSortedPcs\}/g, totalSortedPcs)
-            .replace(/\{beforeSq\}/g, totalBeforeSq)
-            .replace(/\{totalDT\}/g, totalDT)
-            .replace(/\{productionStops\}/g, productionStops.length ? productionStops.join("\n") : "-")
-            .replace(/\{electricalStops\}/g, electricalStops.length ? electricalStops.join("\n") : "-")
-            .replace(/\{mechanicalStops\}/g, mechanicalStops.length ? mechanicalStops.join("\n") : "-")
-            .replace(/\{qualityStops\}/g, qualityStops.length ? qualityStops.join("\n") : "-");
-    
-        if (otherStops.length > 0) {
-            msg += `\nOther\n${otherStops.join("\n")}`;
+        function triggerWhatsAppModal(s) {
+            const defaultTmpl = document.getElementById("admWhatsAppTemplate")?.value || "";
+            const tmpl = localStorage.getItem(STORAGE_WA_TEMPLATE_KEY) || defaultTmpl;
+            const msg = tmpl
+                .replace(/\{date\}/g, s.date || s.Date || "")
+                .replace(/\{shift\}/g, s.shift || s.Shift || "")
+                .replace(/\{department\}/g, s.department || s.Department || "")
+                .replace(/\{yield\}/g, Number(s.overallSellableYield ?? s.OverallSellableYield ?? 0).toFixed(2))
+                .replace(/\{sellable\}/g, Number(s.totalSellableSqM ?? s.TotalSellableSqM ?? 0).toFixed(2))
+                .replace(/\{cgrade\}/g, Number(s.overallCGradePct ?? s.OverallCGradePct ?? 0).toFixed(2))
+                .replace(/\{cgradeSq\}/g, Number(s.totalCGradeSqM ?? s.TotalCGradeSqM ?? 0).toFixed(2))
+                .replace(/\{damage\}/g, Number(s.overallDamagePct ?? s.OverallDamagePct ?? 0).toFixed(2))
+                .replace(/\{damageSq\}/g, Number(s.totalDamagesSqM ?? s.TotalDamagesSqM ?? 0).toFixed(2))
+                .replace(/\{sorted\}/g, Number(s.totalSortedSqM ?? s.TotalSortedSqM ?? 0).toFixed(2));
+
+            document.getElementById("whatsappModalText").value = msg;
+            document.getElementById("whatsappModal").classList.remove("hidden");
         }
-    
-        document.getElementById("whatsappModalText").value = msg;
-        document.getElementById("whatsappModal").classList.remove("hidden");
-    }
 
         function closeWhatsAppModal() {
             document.getElementById("whatsappModal").classList.add("hidden");
