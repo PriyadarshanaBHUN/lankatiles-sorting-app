@@ -1914,18 +1914,26 @@
         }
 
         function saveBrandingSettings() {
-            if (!currentUser || currentUser.role !== "Owner") {
-                showToast("Only Owner can update branding.", "error");
-                return;
-            }
-            const logoUrl = document.getElementById("brandLogoUrl").value.trim();
-            const color = document.getElementById("brandColor").value;
-            localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify({ logoUrl, color }));
-            applyTheme(color, logoUrl);
-            recordActivityLog("Admin", "Updated App Branding", `Theme color: ${color}, Custom logo: ${logoUrl ? "Yes" : "Default LT"}`);
-            showToast("Branding and theme applied!", "success");
+          if (!currentUser || currentUser.role !== "Owner") {
+            showToast("Only Owner can change branding.", "error");
+            return;
+          }
+        
+          const logoUrl = document.getElementById("brandLogoUrl").value.trim();
+          const color = document.getElementById("brandColor").value || "#10b981";
+        
+          // Apply immediately on this device
+          applyTheme(color, logoUrl);
+        
+          // Save locally
+          localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify({ color, logoUrl }));
+        
+          // Save to cloud so other devices get it
+          enqueueSyncTask("branding", { logoUrl, color });
+        
+          recordActivityLog("Admin", "Updated Branding", `Color: ${color} | Logo: ${logoUrl || "None"}`);
+          showToast("Branding saved. Other devices will update after refresh.", "success");
         }
-
         function saveWhatsAppTemplate() {
             if (!currentUser || currentUser.role !== "Owner") {
                 showToast("Only Owner can update WhatsApp template.", "error");
@@ -2033,6 +2041,7 @@
                     if (Array.isArray(data.tileTypes) && data.tileTypes.length > 0) appData.tileTypes = data.tileTypes;
                     if (Array.isArray(data.downtimeCategories) && data.downtimeCategories.length > 0) appData.downtimeCategories = data.downtimeCategories;
                     if (data.standardLineSpeeds) appData.standardLineSpeeds = { ...DEFAULT_STANDARD_SPEEDS, ...data.standardLineSpeeds };
+                    if (data.branding) {const b = data.branding;applyTheme(b.color || "#10b981", b.logoUrl || "");localStorage.setItem(STORAGE_BRANDING_KEY, JSON.stringify(b));}
                     persistLocalState(false);
                     return true;
                 }
