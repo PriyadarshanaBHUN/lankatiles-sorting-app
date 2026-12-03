@@ -1,13 +1,19 @@
 {
-  "name": "LankaTiles Sorting Intelligence",
-  "short_name": "LankaTiles App",
-  "start_url": "/index.html",
+  "name": "Lanka Tiles Sorting System",
+  "short_name": "Sorting App",
+  "start_url": "/lankatiles-sorting-app/",
+  "scope": "/lankatiles-sorting-app/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#10b981",
+  "background_color": "#ffffff",
+  "theme_color": "#003366",
   "icons": [
     {
-      "src": "https://via.placeholder.com/512",
+      "src": "https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png",
       "sizes": "512x512",
       "type": "image/png"
     }
