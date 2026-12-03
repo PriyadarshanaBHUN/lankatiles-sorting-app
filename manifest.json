@@ -4,8 +4,6 @@
   "start_url": "/lankatiles-sorting-app/",
   "scope": "/lankatiles-sorting-app/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#003366",
   "icons": [
     {
       "src": "https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png",
