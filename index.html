@@ -7,29 +7,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LankaTiles">
-    <link id="pwaManifestLink" rel="manifest" href="">
-    <title id="appTitleTag">LankaTiles PLC - Sorting Department Intelligence</title>
-    <!-- App Icons -->
-    <link rel="icon" type="image/png"
-      href="https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png">
-    
-    <link rel="apple-touch-icon"
-      href="https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png">
-    
-    <!-- PWA Settings -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Sorting App">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    
-    <link rel="manifest" href="/lankatiles-sorting-app/manifest.json">
-
-    <!-- Google Fonts, Tailwind CSS & Chart.js -->
+    <title>LankaTiles PLC - Sorting Department Intelligence</title>
+    <link rel="icon" href="https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png">
+    <link rel="apple-touch-icon" href="https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
     <style>
-        :root {
+:root {
             --primary-color: #10b981;
             --primary-hover: #059669;
         }
@@ -121,16 +106,240 @@
         .mobile-nav-safe {
             padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
         }
+        .tile-suggest {
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .tile-suggest button {
+            display: block;
+            width: 100%;
+            text-align: left;
+        }
         @media (max-width: 767px) {
             #appDashboard {
                 padding-bottom: 5.5rem;
             }
         }
+
+        body:has(#authScreen:not(.hidden)) {
+            background: #05070d;
+        }
+        body:has(#authScreen:not(.hidden)) #appHeader {
+            background: #05070d;
+            box-shadow: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .lt-auth {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            min-height: 560px;
+            margin-top: 0.5rem;
+            border-radius: 1.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: #070b14;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        }
+        .lt-auth-bg {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .lt-glow {
+            position: absolute;
+            width: 420px;
+            height: 420px;
+            border-radius: 999px;
+            filter: blur(40px);
+            opacity: 0.55;
+        }
+        .lt-glow-red {
+            background: radial-gradient(circle, rgba(237, 28, 36, 0.55), transparent 68%);
+            top: -80px;
+            left: -60px;
+            animation: ltDrift 14s ease-in-out infinite;
+        }
+        .lt-glow-cool {
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.28), transparent 70%);
+            right: -80px;
+            bottom: -100px;
+            animation: ltDrift 18s ease-in-out infinite reverse;
+        }
+        .lt-grid {
+            position: absolute;
+            inset: -20% -10%;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 52px 52px;
+            transform: perspective(600px) rotateX(58deg);
+            transform-origin: center top;
+            animation: ltGrid 16s linear infinite;
+            mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 70%, transparent);
+        }
+        .lt-scan {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 120px;
+            background: linear-gradient(to bottom, transparent, rgba(237, 28, 36, 0.16), transparent);
+            animation: ltScan 7s ease-in-out infinite;
+        }
+        .lt-float {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
+            border-radius: 4px;
+            animation: ltTileDrift 8s ease-in-out infinite;
+        }
+        .lt-float.f1 { top: 14%; left: 8%; animation-delay: -1s; }
+        .lt-float.f2 { top: 22%; left: 28%; width: 14px; height: 14px; background: rgba(237, 28, 36, 0.75); border-color: transparent; animation-delay: -3s; }
+        .lt-float.f3 { bottom: 18%; left: 16%; animation-delay: -5s; }
+        .lt-float.f4 { top: 18%; right: 38%; width: 16px; height: 16px; animation-delay: -2s; }
+        .lt-float.f5 { bottom: 24%; right: 8%; background: rgba(255, 255, 255, 0.08); animation-delay: -4.5s; }
+        .lt-float.f6 { top: 62%; left: 42%; width: 10px; height: 10px; background: #ed1c24; border: 0; animation-delay: -6s; }
+        .lt-auth-layout {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            min-height: 560px;
+        }
+        .lt-brand-pane {
+            display: grid;
+            place-items: center;
+            padding: 2.5rem 1.5rem;
+        }
+        .lt-form-pane {
+            margin: 1.25rem;
+            padding: 2rem 1.6rem;
+            border-radius: 1.5rem;
+            background: rgba(8, 12, 22, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .lt-field {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border-radius: 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .lt-field::placeholder { color: rgba(226, 232, 240, 0.45); }
+        .lt-field:focus {
+            border-color: #34d399;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+            background: rgba(255, 255, 255, 0.09);
+        }
+        .lt-logo-stage {
+            position: relative;
+            width: min(460px, 92%);
+            height: 280px;
+            display: grid;
+            place-items: center;
+        }
+        .lt-logo-mark {
+            position: relative;
+            z-index: 2;
+            width: min(340px, 82%);
+            height: auto;
+            animation: ltLogoIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) both, ltLogoFloat 5.5s ease-in-out 1.1s infinite;
+            filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+        }
+        .lt-halo {
+            position: absolute;
+            width: 220px;
+            height: 220px;
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(237, 28, 36, 0.28), transparent 68%);
+            animation: ltPulse 4.5s ease-in-out infinite;
+        }
+        .lt-orbit {
+            position: absolute;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            pointer-events: none;
+        }
+        .lt-orbit-a {
+            width: 230px;
+            height: 230px;
+            border-color: rgba(237, 28, 36, 0.45);
+            animation: ltSpin 16s linear infinite;
+        }
+        .lt-orbit-b {
+            width: 310px;
+            height: 310px;
+            animation: ltSpin 26s linear infinite reverse;
+        }
+        .lt-orbit-a::after,
+        .lt-orbit-b::after {
+            content: "";
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            background: #ed1c24;
+            top: -5px;
+            left: 50%;
+            box-shadow: 0 0 12px #ed1c24;
+        }
+        @keyframes ltLogoIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.92); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes ltLogoFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        @keyframes ltSpin { to { transform: rotate(360deg); } }
+        @keyframes ltTileDrift {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.7; }
+            50% { transform: translateY(-16px) rotate(10deg); opacity: 1; }
+        }
+        @keyframes ltDrift {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            50% { transform: translate3d(40px, 28px, 0); }
+        }
+        @keyframes ltGrid {
+            from { background-position: 0 0; }
+            to { background-position: 0 52px; }
+        }
+        @keyframes ltScan {
+            0% { top: -20%; opacity: 0; }
+            15% { opacity: 1; }
+            85% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        @keyframes ltPulse {
+            0%, 100% { transform: scale(0.92); opacity: 0.55; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+        @media (max-width: 900px) {
+            .lt-auth-layout { grid-template-columns: 1fr; min-height: 0; }
+            .lt-brand-pane { min-height: 240px; padding-bottom: 0; }
+            .lt-form-pane { margin-top: 0; }
+            .lt-logo-stage { height: 200px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .lt-glow, .lt-grid, .lt-scan, .lt-float, .lt-logo-mark, .lt-orbit, .lt-halo {
+                animation: none;
+            }
+        }
+
+        button, [role="button"] { cursor: pointer; }
     </style>
 </head>
-<body class="text-slate-800 min-h-screen flex flex-col">
-
-    <!-- Top Navigation Header -->
+<body class="flex min-h-screen flex-col">
+<!-- Top Navigation Header -->
     <header id="appHeader" class="bg-slate-900 text-white shadow-xl sticky top-0 z-50 transition-colors duration-300">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex justify-between items-center gap-2">
             <div class="flex items-center space-x-3 min-w-0">
@@ -185,163 +394,90 @@
     <!-- Main Content Container -->
     <main class="flex-grow max-w-7xl w-full mx-auto p-3 sm:p-6">
 
-        <!-- AUTHENTICATION SCREEN (ANIMATED TILE SHOWCASE & LOGIN PORTAL) -->
-        <div id="authScreen" class="max-w-5xl mx-auto mt-4 sm:mt-10 rounded-3xl shadow-2xl overflow-hidden bg-slate-900 border border-slate-800 grid grid-cols-1 lg:grid-cols-12 animate-slide-up">
-            <!-- Left Visual Showcase Panel: Ceramic Tile Gallery & Animated Sorting Line -->
-            <div class="lg:col-span-7 relative overflow-hidden bg-slate-950 text-white p-6 sm:p-8 flex flex-col justify-between min-h-[340px] lg:min-h-[540px]">
-                <!-- Animated Ken Burns Background Tile Surface -->
-                <img src="https://images.unsplash.com/photo-1615873968403-89e068629265?auto=format&fit=crop&w=1400&q=80"
-                     onerror="this.onerror=null;this.src='https://placehold.co/1200x900/0f172a/10b981?text=LankaTiles+Porcelain+Collection';"
-                     alt="Luxury Porcelain Tiles"
-                     class="absolute inset-0 w-full h-full object-cover opacity-35 animate-ken-burns pointer-events-none">
-                <div class="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-900/75 to-emerald-950/80 pointer-events-none"></div>
-
-                <!-- Floating Decorative Tile Geometry -->
-                <div class="absolute -right-8 -top-8 w-44 h-44 rounded-3xl border border-emerald-400/20 bg-emerald-500/10 backdrop-blur-sm animate-float-slow pointer-events-none"></div>
-                <div class="absolute right-12 bottom-28 w-24 h-24 rounded-2xl border border-indigo-400/20 bg-indigo-500/10 backdrop-blur-sm animate-float-slow pointer-events-none" style="animation-delay: 1.8s;"></div>
-
-                <!-- Top Brand & Live Line Status -->
-                <div class="relative z-10 space-y-3">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                        <span>Sorting Lines 05 • 06 • 07 Live Intelligence</span>
-                    </div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-white uppercase">
-                        LANKATILES PLC <span class="block text-emerald-400 mt-1">SORTING DEPARTMENTS PRODUCTION ENTRY</span>
-                    </h2>
-                    <p class="text-xs sm:text-sm text-slate-300 max-w-lg leading-relaxed">
-                        Real-time yield tracking, optical damage classification, machine MTBF/MTTR reliability, and shift efficiency across LankaTiles PLC sorting lines.
-                    </p>
-                </div>
-
-                <!-- Interactive Tile Collection Strip (Animated Conveyor) -->
-                <div class="relative z-10 my-5 space-y-2.5">
-                    <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                        <span>Featured Tile Collections on Line</span>
-                        <span class="text-emerald-400">Auto-Scanning Active</span>
-                    </div>
-                    <div class="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-md py-2.5">
-                        <div class="animate-conveyor gap-3 px-3">
-                            <!-- Tile Card 1 -->
-                            <div class="tile-shimmer-card w-44 shrink-0 rounded-xl overflow-hidden bg-slate-800/90 border border-white/10 shadow-lg">
-                                <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=400&q=75"
-                                     onerror="this.onerror=null;this.src='https://placehold.co/400x260/1e293b/10b981?text=60x60+Polished';"
-                                     alt="60x60 Polished Marble Tile" class="w-full h-24 object-cover">
-                                <div class="p-2.5">
-                                    <p class="text-xs font-bold text-white truncate">60×60 Carrara Polished</p>
-                                    <p class="text-[10px] text-emerald-400 font-semibold">0.36 m² • Grade A Spec</p>
-                                </div>
-                            </div>
-                            <!-- Tile Card 2 -->
-                            <div class="tile-shimmer-card w-44 shrink-0 rounded-xl overflow-hidden bg-slate-800/90 border border-white/10 shadow-lg">
-                                <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=400&q=75"
-                                     onerror="this.onerror=null;this.src='https://placehold.co/400x260/1e293b/38bdf8?text=60x120+Porcelain';"
-                                     alt="60x120 Porcelain Matt" class="w-full h-24 object-cover">
-                                <div class="p-2.5">
-                                    <p class="text-xs font-bold text-white truncate">60×120 Basalt Matt</p>
-                                    <p class="text-[10px] text-sky-400 font-semibold">0.72 m² • Porcelain</p>
-                                </div>
-                            </div>
-                            <!-- Tile Card 3 -->
-                            <div class="tile-shimmer-card w-44 shrink-0 rounded-xl overflow-hidden bg-slate-800/90 border border-white/10 shadow-lg">
-                                <img src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=75"
-                                     onerror="this.onerror=null;this.src='https://placehold.co/400x260/1e293b/f59e0b?text=45x45+Ceramic';"
-                                     alt="45x45 Wall Ceramic" class="w-full h-24 object-cover">
-                                <div class="p-2.5">
-                                    <p class="text-xs font-bold text-white truncate">45×45 Travertine Glaze</p>
-                                    <p class="text-[10px] text-amber-400 font-semibold">0.2025 m² • Wall Series</p>
-                                </div>
-                            </div>
-                            <!-- Duplicate Cards for Seamless Infinite Loop -->
-                            <div class="tile-shimmer-card w-44 shrink-0 rounded-xl overflow-hidden bg-slate-800/90 border border-white/10 shadow-lg">
-                                <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=400&q=75"
-                                     onerror="this.onerror=null;this.src='https://placehold.co/400x260/1e293b/10b981?text=60x60+Polished';"
-                                     alt="60x60 Polished Marble Tile" class="w-full h-24 object-cover">
-                                <div class="p-2.5">
-                                    <p class="text-xs font-bold text-white truncate">60×60 Carrara Polished</p>
-                                    <p class="text-[10px] text-emerald-400 font-semibold">0.36 m² • Grade A Spec</p>
-                                </div>
-                            </div>
-                            <div class="tile-shimmer-card w-44 shrink-0 rounded-xl overflow-hidden bg-slate-800/90 border border-white/10 shadow-lg">
-                                <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=400&q=75"
-                                     onerror="this.onerror=null;this.src='https://placehold.co/400x260/1e293b/38bdf8?text=60x120+Porcelain';"
-                                     alt="60x120 Porcelain Matt" class="w-full h-24 object-cover">
-                                <div class="p-2.5">
-                                    <p class="text-xs font-bold text-white truncate">60×120 Basalt Matt</p>
-                                    <p class="text-[10px] text-sky-400 font-semibold">0.72 m² • Porcelain</p>
-                                </div>
-                            </div>
-                            <div class="tile-shimmer-card w-44 shrink-0 rounded-xl overflow-hidden bg-slate-800/90 border border-white/10 shadow-lg">
-                                <img src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=75"
-                                     onerror="this.onerror=null;this.src='https://placehold.co/400x260/1e293b/f59e0b?text=45x45+Ceramic';"
-                                     alt="45x45 Wall Ceramic" class="w-full h-24 object-cover">
-                                <div class="p-2.5">
-                                    <p class="text-xs font-bold text-white truncate">45×45 Travertine Glaze</p>
-                                    <p class="text-[10px] text-amber-400 font-semibold">0.2025 m² • Wall Series</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bottom Mini Plant Metrics -->
-                <div class="relative z-10 grid grid-cols-3 gap-2.5 pt-2 border-t border-white/10 text-xs">
-                    <div class="bg-white/5 backdrop-blur-sm p-2.5 rounded-xl border border-white/10">
-                        <span class="text-slate-400 text-[10px] uppercase block">Departments</span>
-                        <span class="font-bold text-white">Sorting 05–07</span>
-                    </div>
-                    <div class="bg-white/5 backdrop-blur-sm p-2.5 rounded-xl border border-white/10">
-                        <span class="text-slate-400 text-[10px] uppercase block">Reliability</span>
-                        <span class="font-bold text-emerald-400">MTBF & MTTR</span>
-                    </div>
-                    <div class="bg-white/5 backdrop-blur-sm p-2.5 rounded-xl border border-white/10">
-                        <span class="text-slate-400 text-[10px] uppercase block">Offline Sync</span>
-                        <span class="font-bold text-indigo-300">PWA Ready</span>
-                    </div>
-                </div>
+        <!-- AUTHENTICATION SCREEN -->
+        <div id="authScreen" class="lt-auth">
+            <div class="lt-auth-bg" aria-hidden="true">
+                <span class="lt-glow lt-glow-red"></span>
+                <span class="lt-glow lt-glow-cool"></span>
+                <span class="lt-grid"></span>
+                <span class="lt-scan"></span>
+                <span class="lt-float f1"></span>
+                <span class="lt-float f2"></span>
+                <span class="lt-float f3"></span>
+                <span class="lt-float f4"></span>
+                <span class="lt-float f5"></span>
+                <span class="lt-float f6"></span>
             </div>
+            <div class="lt-auth-layout">
+                <div class="lt-brand-pane">
+                    <div class="lt-logo-stage">
+                        <span class="lt-orbit lt-orbit-a"></span>
+                        <span class="lt-orbit lt-orbit-b"></span>
+                        <span class="lt-halo"></span>
+                        <svg class="lt-logo-mark" width="100%" height="100%" viewBox="0 0 160 40" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M359.46,296.35L359.46,351.66L414.77,351.66L414.77,296.35L359.46,296.35ZM402.95,339.83L371.29,339.83L371.29,308.17L402.95,308.17L402.95,339.83Z" style="fill:rgb(237,28,36);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <rect x="377.2" y="314.08" width="19.83" height="19.83" style="fill:rgb(237,28,36);"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M464.91,345.67L438.43,345.67L438.43,302.32L447.23,302.32L447.23,337.71L468.35,337.71L464.91,345.67Z" style="fill:rgb(255,255,255);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M499.11,345.67L495.36,336.42L476.21,336.42L472.39,345.67L462.88,345.67L481.64,302.32L489.86,302.32L508.62,345.67L499.11,345.67ZM485.78,313L479.44,328.46L492.06,328.46L485.78,313Z" style="fill:rgb(255,255,255);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M551.41,345.67L544.03,345.67L520.03,317.85L520.03,345.67L511.23,345.67L511.23,302.32L518.61,302.32L542.61,330.92L542.61,302.32L551.41,302.32L551.41,345.67Z" style="fill:rgb(255,255,255);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M585.49,345.67L568.99,328.33L566.79,328.33L566.79,345.67L557.99,345.67L557.99,302.32L566.79,302.32L566.79,320.37L568.28,320.37L585.1,302.32L595.97,302.32L576.04,324.06L597.33,345.67L585.49,345.67Z" style="fill:rgb(255,255,255);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M630,345.67L626.25,336.42L607.1,336.42L603.28,345.67L593.77,345.67L612.53,302.32L620.75,302.32L639.51,345.67L630,345.67ZM616.67,313L610.33,328.46L622.95,328.46L616.67,313Z" style="fill:rgb(255,255,255);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M656,310.28L656,345.67L647.2,345.67L647.2,310.28L632.77,310.28L632.77,302.32L670.42,302.32L670.42,310.28L655.99,310.28L656,310.28Z" style="fill:rgb(237,28,36);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <rect x="673.59" y="302.32" width="8.8" height="43.35" style="fill:rgb(237,28,36);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M720.88,345.67L689.69,345.67L689.69,302.32L698.49,302.32L698.49,337.71L720.88,337.71L720.88,345.67Z" style="fill:rgb(237,28,36);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M757.53,345.67L724.6,345.67L724.6,302.32L757.4,302.32L757.4,310.28L733.4,310.28L733.4,320.05L755.53,320.05L755.53,327.88L733.4,327.88L733.4,337.71L757.53,337.71L757.53,345.67Z" style="fill:rgb(237,28,36);fill-rule:nonzero;"/>
+    </g>
+    <g transform="matrix(0.307508,0,0,0.307508,-97.764443,-79.634252)">
+        <path d="M790.16,304.72C793.27,306.96 795.23,310 796.05,313.84L787.25,315.65C786.95,313.62 786,311.99 784.4,310.77C782.8,309.54 780.91,308.93 778.71,308.93C776.51,308.93 774.89,309.45 773.6,310.48C772.31,311.51 771.66,312.79 771.66,314.3C771.66,316.67 773.1,318.14 775.99,318.7L785.31,320.58C788.89,321.36 791.68,322.79 793.69,324.88C795.7,326.97 796.7,329.68 796.7,333C796.7,337.18 795.13,340.5 791.98,342.96C788.83,345.42 784.67,346.65 779.49,346.65C774.7,346.65 770.62,345.54 767.23,343.32C763.84,341.1 761.89,337.92 761.37,333.78L770.62,331.9C771.74,336.6 774.98,338.95 780.32,338.95C782.78,338.95 784.68,338.43 786.01,337.4C787.35,336.36 788.02,335.05 788.02,333.45C788.02,332.16 787.64,331.14 786.89,330.41C786.14,329.68 784.83,329.12 782.98,328.73L773.79,326.98C766.2,325.38 762.4,321.24 762.4,314.56C762.4,310.64 763.89,307.45 766.86,305.02C769.84,302.58 773.85,301.36 778.89,301.36C783.29,301.36 787.04,302.48 790.15,304.72L790.16,304.72Z" style="fill:rgb(237,28,36);fill-rule:nonzero;"/>
+    </g>
+</svg>
 
-            <!-- Right Login Form Panel -->
-            <div class="lg:col-span-5 bg-white p-6 sm:p-9 flex flex-col justify-center">
-                <div class="text-center mb-6">
-                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 mb-3 animate-pulse-glow border border-emerald-200">
-                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                        </svg>
                     </div>
-                    <h2 class="text-2xl font-extrabold text-slate-900">Portal Sign In</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Authenticate with your LankaTiles corporate credentials</p>
                 </div>
-
-                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
-                    <div class="transition-transform duration-200 focus-within:-translate-y-0.5">
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Corporate Email</label>
-                        <input type="email" id="loginEmail" required autocomplete="username" placeholder="name@lankatiles.com"
-                            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:outline-none text-sm transition bg-slate-50 focus:bg-white">
+                <div class="lt-form-pane">
+                    <div class="text-center mb-6">
+                        <h2 class="text-2xl font-extrabold text-white">Portal Sign In</h2>
                     </div>
-
-                    <div class="transition-transform duration-200 focus-within:-translate-y-0.5">
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Password</label>
-                        <div class="relative">
-                            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter your password"
-                                class="w-full px-4 py-3 pr-14 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:outline-none text-sm transition bg-slate-50 focus:bg-white">
-                            <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800 px-1.5 py-1">
-                                Show
-                            </button>
+                    <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Corporate Email</label>
+                            <input type="email" id="loginEmail" required autocomplete="username" placeholder="name@lankatiles.com" class="lt-field">
                         </div>
-                    </div>
-
-                    <div id="loginErrorMsg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 p-3 rounded-xl animate-slide-up"></div>
-
-                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3.5 rounded-xl transition-all duration-200 shadow-lg hover:shadow-emerald-500/30 dynamic-bg">
-                        Authenticate Securely
-                    </button>
-                </form>
-
-                <div class="mt-6 pt-4 border-t border-slate-100 text-center">
-                    <p class="text-[11px] text-slate-400">
-                        Protected Role-Based Access • Owner, Supervisor & Viewer Portals
-                    </p>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Password</label>
+                            <div class="relative">
+                                <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter your password" class="lt-field pr-14">
+                                <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-300 hover:text-white px-1.5 py-1">
+                                    Show
+                                </button>
+                            </div>
+                        </div>
+                        <div id="loginErrorMsg" class="hidden text-xs font-semibold text-rose-200 bg-rose-950/70 border border-rose-800 p-3 rounded-xl"></div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold py-3.5 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-900/40 dynamic-bg">
+                            Authenticate Securely
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -492,7 +628,7 @@
                         <div class="bg-white p-3.5 rounded-2xl border">
                             <span class="text-slate-400 block">Sub-Defect Area</span>
                             <strong id="tileSumSubDmgSqM" class="text-sm sm:text-base text-indigo-600 block mt-0.5">0.00 m²</strong>
-                            <span class="text-slate-500">Sq/Diag/Size/Sort</span>
+                            <span class="text-slate-500">Before / Polish / Square / Sort</span>
                         </div>
                     </div>
                 </div>
@@ -550,25 +686,25 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Shift Sellable Yield % vs Damage % Trend</h4>
-                        <div class="relative h-72"><canvas id="prodYieldTrendChart"></canvas></div>
+                        <div class="relative h-72"><div id="prodYieldTrendChart" class="h-full w-full"></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Cumulative Production Volume Breakdown (m²)</h4>
-                        <div class="relative h-72"><canvas id="prodVolumeBarChart"></canvas></div>
+                        <div class="relative h-72"><div id="prodVolumeBarChart" class="h-full w-full"></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect & Damage Classification by Tile Type (m²)</h4>
-                        <div class="relative h-72"><canvas id="prodDamageBarChart"></canvas></div>
+                        <div class="relative h-72"><div id="prodDamageBarChart" class="h-full w-full"></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Department Yield vs Overall Efficiency (%)</h4>
-                        <div class="relative h-72"><canvas id="prodShiftPieChart"></canvas></div>
+                        <div class="relative h-72"><div id="prodShiftPieChart" class="h-full w-full"></div></div>
                     </div>
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
                     <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Department OEE Component Comparison (%)</h4>
-                    <div class="relative h-72"><canvas id="deptEfficiencyBarChart"></canvas></div>
+                    <div class="relative h-72"><div id="deptEfficiencyBarChart" class="h-full w-full"></div></div>
                 </div>
 
                 <!-- Granular Tile Production Table -->
@@ -582,7 +718,9 @@
                                 <th class="p-3">Sellable</th>
                                 <th class="p-3">C-Grade</th>
                                 <th class="p-3">Total Damages</th>
-                                <th class="p-3">Before Sq</th>
+                                <th class="p-3">Before Process</th>
+                                <th class="p-3">Polishing</th>
+                                <th class="p-3">Squaring</th>
                                 <th class="p-3">Sorting Dmg</th>
                                 <th class="p-3">Diagonal Dmg</th>
                                 <th class="p-3">Size Out Dmg</th>
@@ -686,25 +824,25 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Machine MTBF Comparison (Minutes)</h4>
-                        <div class="relative h-72"><canvas id="machineMtbfBarChart"></canvas></div>
+                        <div class="relative h-72"><div id="machineMtbfBarChart" class="h-full w-full"></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Machine MTTR Comparison (Minutes)</h4>
-                        <div class="relative h-72"><canvas id="machineMttrBarChart"></canvas></div>
+                        <div class="relative h-72"><div id="machineMttrBarChart" class="h-full w-full"></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Line Speed Trend Across Shifts (m/min)</h4>
-                        <div class="relative h-72"><canvas id="stopLineSpeedChart"></canvas></div>
+                        <div class="relative h-72"><div id="stopLineSpeedChart" class="h-full w-full"></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Department Downtime vs MTBF (Minutes)</h4>
-                        <div class="relative h-72"><canvas id="stopDeptBarChart"></canvas></div>
+                        <div class="relative h-72"><div id="stopDeptBarChart" class="h-full w-full"></div></div>
                     </div>
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
                     <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Complete Stoppage Duration by Category & Machine (Minutes)</h4>
-                    <div class="relative h-80"><canvas id="stopCompleteGroupedChart"></canvas></div>
+                    <div class="relative h-80"><div id="stopCompleteGroupedChart" class="h-full w-full"></div></div>
                 </div>
 
                 <!-- Machine Reliability Table -->
@@ -785,11 +923,11 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Supervisor Shift Average Yield Comparison</h4>
-                        <div class="relative h-72"><canvas id="supYieldBarChart"></canvas></div>
+                        <div class="relative h-72"><div id="supYieldBarChart" class="h-full w-full"></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Supervisor Downtime Impact Comparison</h4>
-                        <div class="relative h-72"><canvas id="supDowntimeBarChart"></canvas></div>
+                        <div class="relative h-72"><div id="supDowntimeBarChart" class="h-full w-full"></div></div>
                     </div>
                 </div>
             </div>
@@ -803,8 +941,8 @@
                     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
                         <div>
                             <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full">System Owner Restricted View</span>
-                            <h3 class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Diagonal, Size Out & Sorting Damages Percentage Summary</h3>
-                            <p id="defectScopeSubtitle" class="text-xs text-slate-500">Customize dates, tile types, departments & shifts to inspect defect area (m²) and % of sorted volume.</p>
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Defect & Damage % — Diagonal, Size, Sorting, Squaring & Polishing</h3>
+                            <p id="defectScopeSubtitle" class="text-xs text-slate-500">Includes squaring (all lines) plus before-polishing and polishing damages from Sorting 06. Diagonal C-Grade and Size Out C-Grade are analysis only: they are not part of yield, C-grade, or total damages.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="resetDefectFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition">
@@ -870,23 +1008,53 @@
                         <p id="kpiCombinedDefectPct" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0.00%</p>
                         <span id="kpiCombinedDefectSub" class="text-[11px] text-slate-500 font-medium">0.00 m² of 0.00 m² sorted</span>
                     </div>
+                    <div class="glass-card p-5 rounded-3xl shadow-sm border-l-4 border-orange-500">
+                        <span class="text-xs font-semibold text-slate-500 uppercase">Squaring Damage %</span>
+                        <p id="kpiSquaringPct" class="text-2xl sm:text-3xl font-extrabold text-orange-600 mt-1">0.00%</p>
+                        <span id="kpiSquaringAreaSub" class="text-[11px] text-slate-500 font-medium">0.00 m² (0 pcs)</span>
+                    </div>
+                    <div class="glass-card p-5 rounded-3xl shadow-sm border-l-4 border-teal-500">
+                        <span class="text-xs font-semibold text-slate-500 uppercase">Before Process %</span>
+                        <p id="kpiBeforePct" class="text-2xl sm:text-3xl font-extrabold text-teal-600 mt-1">0.00%</p>
+                        <span id="kpiBeforeAreaSub" class="text-[11px] text-slate-500 font-medium">Before sq / before polishing</span>
+                    </div>
+                    <div class="glass-card p-5 rounded-3xl shadow-sm border-l-4 border-fuchsia-500">
+                        <span class="text-xs font-semibold text-slate-500 uppercase">Polishing Damage %</span>
+                        <p id="kpiPolishingPct" class="text-2xl sm:text-3xl font-extrabold text-fuchsia-600 mt-1">0.00%</p>
+                        <span id="kpiPolishingAreaSub" class="text-[11px] text-slate-500 font-medium">Sorting 06 polishing line</span>
+                    </div>
+                    <div class="glass-card p-5 rounded-3xl shadow-sm border-l-4 border-slate-700">
+                        <span class="text-xs font-semibold text-slate-500 uppercase">Process Loss %</span>
+                        <p id="kpiProcessPct" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">0.00%</p>
+                        <span id="kpiProcessSub" class="text-[11px] text-slate-500 font-medium">Before + polishing + squaring</span>
+                    </div>
+                    <div class="glass-card p-5 rounded-3xl shadow-sm border-l-4 border-lime-600">
+                        <span class="text-xs font-semibold text-slate-500 uppercase">Diagonal C-Grade %</span>
+                        <p id="kpiDiagCPct" class="text-2xl sm:text-3xl font-extrabold text-lime-700 mt-1">0.00%</p>
+                        <span id="kpiDiagCAreaSub" class="text-[11px] text-slate-500 font-medium">Analysis only · not in yield</span>
+                    </div>
+                    <div class="glass-card p-5 rounded-3xl shadow-sm border-l-4 border-cyan-600">
+                        <span class="text-xs font-semibold text-slate-500 uppercase">Size Out C-Grade %</span>
+                        <p id="kpiSizeOutCPct" class="text-2xl sm:text-3xl font-extrabold text-cyan-700 mt-1">0.00%</p>
+                        <span id="kpiSizeOutCAreaSub" class="text-[11px] text-slate-500 font-medium">Analysis only · not in yield</span>
+                    </div>
                 </div>
 
                 <!-- Defect Percentage Charts -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
-                        <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % by Tile Type (Diagonal, Size Out, Sorting)</h4>
-                        <div class="relative h-72"><canvas id="defectByTilePctChart"></canvas></div>
+                        <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % by Tile Type</h4>
+                        <div class="relative h-72"><div id="defectByTilePctChart" class="h-full w-full"></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % by Department (Sorting 05–07)</h4>
-                        <div class="relative h-72"><canvas id="defectByDeptPctChart"></canvas></div>
+                        <div class="relative h-72"><div id="defectByDeptPctChart" class="h-full w-full"></div></div>
                     </div>
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
                     <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % Trend Across Filtered Shifts</h4>
-                    <div class="relative h-72"><canvas id="defectTrendPctChart"></canvas></div>
+                    <div class="relative h-72"><div id="defectTrendPctChart" class="h-full w-full"></div></div>
                 </div>
 
                 <!-- Breakdown Table 1: By Tile Type -->
@@ -903,6 +1071,16 @@
                                 <th class="p-3">Size Out %</th>
                                 <th class="p-3">Sorting Dmg</th>
                                 <th class="p-3">Sorting %</th>
+                                <th class="p-3">Squaring</th>
+                                <th class="p-3">Squaring %</th>
+                                <th class="p-3">Before Process</th>
+                                <th class="p-3">Before %</th>
+                                <th class="p-3">Polishing</th>
+                                <th class="p-3">Polishing %</th>
+                                <th class="p-3">Diagonal C-Grade</th>
+                                <th class="p-3">Diag C %</th>
+                                <th class="p-3">Size Out C-Grade</th>
+                                <th class="p-3">Size C %</th>
                                 <th class="p-3">Total 3-Defect %</th>
                             </tr>
                         </thead>
@@ -922,6 +1100,11 @@
                                 <th class="p-3">Diagonal Dmg (% )</th>
                                 <th class="p-3">Size Out Dmg (%)</th>
                                 <th class="p-3">Sorting Dmg (%)</th>
+                                <th class="p-3">Squaring (%)</th>
+                                <th class="p-3">Before Process (%)</th>
+                                <th class="p-3">Polishing (%)</th>
+                                <th class="p-3">Diagonal C-Grade (%)</th>
+                                <th class="p-3">Size Out C-Grade (%)</th>
                                 <th class="p-3">Combined Defect %</th>
                             </tr>
                         </thead>
@@ -937,7 +1120,6 @@
                 <div class="border-b pb-4 flex justify-between items-center gap-3">
                     <div>
                         <h3 id="entryFormTitle" class="text-lg sm:text-xl font-bold text-slate-900">Shift Production & Stoppages Entry</h3>
-                        <p class="text-xs text-slate-500">Record shift production metrics, yields, damages, C-grades, line speed, and downtimes.</p>
                     </div>
                     <button id="cancelEditBtn" type="button" onclick="cancelEditing()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl text-xs font-semibold hidden">
                         Cancel Edit
@@ -1099,7 +1281,7 @@
                 <!-- WhatsApp Summary Template Customization -->
                 <div class="space-y-4 bg-slate-50 p-5 rounded-2xl border">
                     <h4 class="font-bold text-slate-900 text-sm uppercase tracking-wide text-indigo-600">Customize WhatsApp Summary Template</h4>
-                    <p class="text-xs text-slate-500">Variables: {date}, {shift}, {department}, {yield}, {sellable}, {cgrade}, {cgradeSq}, {damage}, {damageSq}, {sorted}</p>
+                    <p class="text-xs text-slate-500">Variables: {date}, {shift}, {department}, {yield}, {sellable}, {cgrade}, {cgradeSq}, {damage}, {damageSq}, {sorted}, {totalSortedPcs}, {beforeSq}, {squaring}, {polishing}, {totalDT}</p>
                     <textarea id="admWhatsAppTemplate" rows="6" class="w-full p-3 border rounded-xl text-sm font-mono bg-white">*Lankatiles Sorting Production Summary*
 📅 Date: {date} | Shift: {shift}
 🏭 Department: {department}
@@ -1283,7 +1465,7 @@
 
     <!-- Mobile Bottom Navigation Bar -->
     <nav id="mobileBottomNav" class="hidden md:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 text-slate-300 z-50 mobile-nav-safe">
-        <div id="mobileBottomNavGrid" class="grid grid-cols-5 text-[11px] font-medium">
+        <div id="mobileBottomNavGrid" class="grid grid-cols-3 text-[11px] font-medium">
             <button type="button" data-tab="production" onclick="switchTab('production', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2 text-emerald-400">
                 <span>Production</span>
             </button>
@@ -1377,8 +1559,8 @@
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
-    <script>
-        // ==========================================
+<script>
+// ==========================================
         // 1. CONFIGURATION & PERSISTENT STATE KEYS
         // ==========================================
         const API_URL = "https://script.google.com/macros/s/AKfycbxF57ugVJfno0LG0pCqCLT3I2t5FxCMDjoggLOeK3QDHJ7ToghZRk_bQWFn2nnqgJsY/exec";
@@ -1404,7 +1586,11 @@
             tileTypes: [
                 { TypeID: "TT_1", TileTypeName: "60x60 Standard Polished", SqMetersFactor: 0.36 },
                 { TypeID: "TT_2", TileTypeName: "60x120 Porcelain Matt", SqMetersFactor: 0.72 },
-                { TypeID: "TT_3", TileTypeName: "45x45 Wall Ceramic", SqMetersFactor: 0.2025 }
+                { TypeID: "TT_3", TileTypeName: "45x45 Wall Ceramic", SqMetersFactor: 0.2025 },
+                { TypeID: "TT_4", TileTypeName: "FAY-CERA--X0703A56", SqMetersFactor: 0.36 },
+                { TypeID: "TT_5", TileTypeName: "FAY-CERA--X0704A56", SqMetersFactor: 0.36 },
+                { TypeID: "TT_6", TileTypeName: "FAY-CERA--X0716A56", SqMetersFactor: 0.36 },
+                { TypeID: "TT_7", TileTypeName: "FAY-CERA--X0713A56", SqMetersFactor: 0.36 }
             ],
             downtimeCategories: [
                 { MajorCategory: "Production", SubDowntime: "Feeding & Kiln Queue" },
@@ -2029,11 +2215,149 @@
             showToast("Standard line speeds updated for all lines!", "success");
         }
 
+
+        function isSorting06(dept) {
+            return normalizeDeptName(dept || "") === "Sorting 06";
+        }
+
+        function entryDeptIs06() {
+            return isSorting06(document.getElementById("entryDept")?.value || "");
+        }
+
+        function applyTileRowModes() {
+            const is06 = entryDeptIs06();
+            document.querySelectorAll(".tile-row").forEach(row => {
+                const lbl = row.querySelector(".lbl-before");
+                if (lbl) lbl.textContent = is06 ? "Before polishing Dmg" : "Before Sq Dmg";
+                const wrap = row.querySelector(".wrap-polish");
+                if (wrap) wrap.classList.toggle("hidden", !is06);
+            });
+        }
+
+        function readTileRow(row) {
+            const name = row.dataset.tileName || "";
+            const factor = parseFloat(row.dataset.factor) || 0.36;
+            const n = (sel) => parseFloat(row.querySelector(sel)?.value) || 0;
+            return {
+                name,
+                factor,
+                sorted: n(".t-sorted"),
+                sellable: n(".t-sellable"),
+                cGrade: n(".t-cgrade"),
+                damage: n(".t-damage"),
+                before: n(".t-before-sq"),
+                polishing: entryDeptIs06() ? n(".t-polish") : 0,
+                squaring: n(".t-squaring"),
+                diag: n(".t-diag"),
+                sizeOut: n(".t-sizeout"),
+                sorting: n(".t-sortdmg"),
+                diagCGrade: n(".t-diag-cgrade"),
+                sizeOutCGrade: n(".t-sizeout-cgrade")
+            };
+        }
+
+        // Sellable yield = (sellable pcs - sorting dmg) / (sorted pcs + before + polishing + squaring)
+        // Squaring (all depts), before-process, and polishing (Sorting 06) are added into total sorted.
+        // Diagonal C-Grade and Size Out C-Grade are analysis-only. They are never added to
+        // sellable yield, C-grade area, total damages, or sorted volume.
+        function metricsFromPcs(pcs) {
+            const factor = pcs.factor || 0.36;
+            const sortedBase = (pcs.sorted || 0) + (pcs.before || 0) + (pcs.polishing || 0) + (pcs.squaring || 0);
+            const sellableNet = Math.max(0, (pcs.sellable || 0) - (pcs.sorting || 0));
+            const damagePcs = (pcs.damage || 0) + (pcs.sorting || 0) + (pcs.before || 0) + (pcs.polishing || 0) + (pcs.squaring || 0);
+            return {
+                sortedBasePcs: sortedBase,
+                sellableNetPcs: sellableNet,
+                damagePcs,
+                sellableSqM: sellableNet * factor,
+                cGradeSqM: Math.max(0, (pcs.cGrade || 0) * factor),
+                damagesSqM: Math.max(0, damagePcs * factor),
+                sortedSqM: Math.max(0, sortedBase * factor)
+            };
+        }
+
+        function filterTileSuggestions(input) {
+            const wrap = input.closest(".tile-search-wrap");
+            const list = wrap?.querySelector(".tile-suggest");
+            if (!list) return;
+            const q = (input.value || "").trim().toLowerCase();
+            const matches = (appData.tileTypes || [])
+                .filter(t => !q || String(t.TileTypeName || "").toLowerCase().includes(q))
+                .slice(0, 40);
+            list.innerHTML = matches.length
+                ? matches.map(t => `<button type="button" onmousedown="event.preventDefault()" onclick="pickTileSuggestion(this)" data-name="${escapeHtml(t.TileTypeName)}" data-factor="${t.SqMetersFactor}" class="px-3 py-2.5 text-xs hover:bg-emerald-50 border-b border-slate-100"><span class="font-semibold text-slate-800">${escapeHtml(t.TileTypeName)}</span><span class="block text-[10px] text-slate-400">${t.SqMetersFactor} m² / pc</span></button>`).join("")
+                : `<div class="px-3 py-2 text-xs text-slate-400">No tile type matches. Try another code.</div>`;
+            list.classList.remove("hidden");
+        }
+
+        function pickTileSuggestion(btn) {
+            const wrap = btn.closest(".tile-search-wrap");
+            const row = btn.closest(".tile-row");
+            const name = btn.getAttribute("data-name") || "";
+            const factor = btn.getAttribute("data-factor") || "0.36";
+            const input = wrap.querySelector(".tile-search");
+            if (input) input.value = name;
+            row.dataset.tileName = name;
+            row.dataset.factor = factor;
+            wrap.querySelector(".tile-suggest")?.classList.add("hidden");
+            calculateLiveSummary();
+        }
+
+        function commitTileSearch(input) {
+            const row = input.closest(".tile-row");
+            if (!row) return;
+            const typed = input.value.trim();
+            const exact = (appData.tileTypes || []).find(t => String(t.TileTypeName || "").toLowerCase() === typed.toLowerCase());
+            if (exact) {
+                row.dataset.tileName = exact.TileTypeName;
+                row.dataset.factor = String(exact.SqMetersFactor);
+                input.value = exact.TileTypeName;
+            } else if (row.dataset.tileName) {
+                input.value = row.dataset.tileName;
+            }
+            input.closest(".tile-search-wrap")?.querySelector(".tile-suggest")?.classList.add("hidden");
+            calculateLiveSummary();
+        }
+
+        function chartContext(id) {
+            const host = document.getElementById(id);
+            if (!host) return null;
+            if (typeof host.getContext === "function") return host.getContext("2d");
+            let canvas = host.querySelector("canvas");
+            if (!canvas) {
+                canvas = document.createElement("canvas");
+                host.appendChild(canvas);
+            }
+            return canvas.getContext("2d");
+        }
+
+        function freshDefectBucket(extra) {
+            return Object.assign({
+                sortedSqM: 0,
+                totalDamagesSqM: 0,
+                diagSqM: 0, diagPcs: 0,
+                sizeOutSqM: 0, sizeOutPcs: 0,
+                sortingSqM: 0, sortingPcs: 0,
+                squaringSqM: 0, squaringPcs: 0,
+                polishingSqM: 0, polishingPcs: 0,
+                beforeSqM: 0, beforePcs: 0,
+                diagCSqM: 0, diagCPcs: 0,
+                sizeOutCSqM: 0, sizeOutCPcs: 0
+            }, extra || {});
+        }
+
         function onEntryDeptChange() {
             const dept = document.getElementById("entryDept")?.value || "Sorting 05";
             const std = getStandardSpeedForDept(dept);
             const hint = document.getElementById("entryStdSpeedHint");
             if (hint) hint.innerText = `Std: ${std.toFixed(1)} m/min`;
+            const fieldHint = document.getElementById("entryFieldHint");
+            if (fieldHint) {
+                fieldHint.innerText = isSorting06(dept)
+                    ? "Sorting 06: record Before polishing, Polishing damages and Squaring damages. All three are added to Total Sorted."
+                    : "Squaring damages are added to Total Sorted, together with Before Sq damages.";
+            }
+            applyTileRowModes();
             calculateLiveSummary();
         }
 
@@ -2635,9 +2959,13 @@
                 CGradePcs: num(it.CGradePcs),
                 DamagePcs: num(it.DamagePcs),
                 BeforeSquaringDamages: num(it.BeforeSquaringDamages),
+                SquaringDamages: num(it.SquaringDamages),
+                PolishingDamages: num(it.PolishingDamages),
                 DiagonalDamage: num(it.DiagonalDamage),
                 SizeOutDamages: num(it.SizeOutDamages),
                 SortingDamages: num(it.SortingDamages),
+                DiagonalCGrade: num(it.DiagonalCGrade),
+                SizeOutCGrade: num(it.SizeOutCGrade),
                 SellableSqM: num(it.SellableSqM),
                 CGradeSqM: num(it.CGradeSqM),
                 DamagesSqM: num(it.DamagesSqM),
@@ -2809,6 +3137,8 @@
                 const dmgSqM = parseFloat(item.DamagesSqM) || 0;
 
                 const beforeSq = (parseFloat(item.BeforeSquaringDamages) || 0) * factor;
+                const polishingSq = (parseFloat(item.PolishingDamages) || 0) * factor;
+                const squaringSq = (parseFloat(item.SquaringDamages) || 0) * factor;
                 const sortingDmg = (parseFloat(item.SortingDamages) || 0) * factor;
                 const diagDmg = (parseFloat(item.DiagonalDamage) || 0) * factor;
                 const sizeOutDmg = (parseFloat(item.SizeOutDamages) || 0) * factor;
@@ -2816,7 +3146,7 @@
                 if (!tileAgg[tName]) {
                     tileAgg[tName] = {
                         sortedSqM: 0, sellableSqM: 0, cGradeSqM: 0, damagesSqM: 0,
-                        beforeSq: 0, sortingDmg: 0, diagDmg: 0, sizeOutDmg: 0
+                        beforeSq: 0, polishingSq: 0, squaringSq: 0, sortingDmg: 0, diagDmg: 0, sizeOutDmg: 0
                     };
                 }
                 tileAgg[tName].sortedSqM += sSqM;
@@ -2824,6 +3154,8 @@
                 tileAgg[tName].cGradeSqM += cgSqM;
                 tileAgg[tName].damagesSqM += dmgSqM;
                 tileAgg[tName].beforeSq += beforeSq;
+                tileAgg[tName].polishingSq += polishingSq;
+                tileAgg[tName].squaringSq += squaringSq;
                 tileAgg[tName].sortingDmg += sortingDmg;
                 tileAgg[tName].diagDmg += diagDmg;
                 tileAgg[tName].sizeOutDmg += sizeOutDmg;
@@ -2838,7 +3170,7 @@
                     selectedTileSellablePcs += parseFloat(item.SellablePcs) || 0;
                     selectedTileCGradePcs += parseFloat(item.CGradePcs) || 0;
                     selectedTileDamagePcs += parseFloat(item.DamagePcs) || 0;
-                    selectedTileSubDmgSqM += beforeSq + sortingDmg + diagDmg + sizeOutDmg;
+                    selectedTileSubDmgSqM += beforeSq + polishingSq + squaringSq + sortingDmg + diagDmg + sizeOutDmg;
                 }
             });
 
@@ -2887,13 +3219,15 @@
                         <td class="p-3 text-emerald-600 font-semibold">${t.sellableSqM.toFixed(2)} m² (${yieldPct.toFixed(1)}%)</td>
                         <td class="p-3 text-amber-600">${t.cGradeSqM.toFixed(2)} m² (${cGradePct.toFixed(1)}%)</td>
                         <td class="p-3 text-rose-600 font-semibold">${t.damagesSqM.toFixed(2)} m² (${damagePct.toFixed(1)}%)</td>
-                        <td class="p-3 text-indigo-600">${t.beforeSq.toFixed(2)} m²</td>
-                        <td class="p-3 text-indigo-600">${t.sortingDmg.toFixed(2)} m²</td>
-                        <td class="p-3 text-indigo-600">${t.diagDmg.toFixed(2)} m²</td>
-                        <td class="p-3 text-indigo-600">${t.sizeOutDmg.toFixed(2)} m²</td>
+                        <td class="p-3 text-teal-700">${t.beforeSq.toFixed(2)} m²</td>
+                        <td class="p-3 text-fuchsia-700">${(t.polishingSq || 0).toFixed(2)} m²</td>
+                        <td class="p-3 text-orange-700">${(t.squaringSq || 0).toFixed(2)} m²</td>
+                        <td class="p-3 text-rose-700">${t.sortingDmg.toFixed(2)} m²</td>
+                        <td class="p-3 text-violet-700">${t.diagDmg.toFixed(2)} m²</td>
+                        <td class="p-3 text-sky-700">${t.sizeOutDmg.toFixed(2)} m²</td>
                         <td class="p-3 font-bold">${yieldPct.toFixed(2)}%</td>
                     </tr>`;
-            }).join("") || `<tr><td colspan="10" class="p-4 text-center text-slate-400">No shift production data for the selected filters.</td></tr>`;
+            }).join("") || `<tr><td colspan="12" class="p-4 text-center text-slate-400">No shift production data for the selected filters.</td></tr>`;
 
             // Top KPI Cards
             let totalSellable = 0, totalCGrade = 0, totalDamages = 0, totalSorted = 0;
@@ -2952,7 +3286,7 @@
             const yieldData1 = filteredProds.map(p => parseFloat(p.OverallSellableYield) || 0);
             const damageData1 = filteredProds.map(p => parseFloat(p.OverallDamagePct) || 0);
 
-            const ctx1 = document.getElementById("prodYieldTrendChart")?.getContext("2d");
+            const ctx1 = chartContext("prodYieldTrendChart");
             prodYieldTrendChartInst = safeDestroyChart(prodYieldTrendChartInst);
             if (ctx1) {
                 prodYieldTrendChartInst = new Chart(ctx1, {
@@ -2972,7 +3306,7 @@
             const sellableVol = filteredProds.reduce((acc, p) => acc + (parseFloat(p.TotalSellableSqM) || 0), 0);
             const cgradeVol = filteredProds.reduce((acc, p) => acc + (parseFloat(p.TotalCGradeSqM) || 0), 0);
 
-            const ctx2 = document.getElementById("prodVolumeBarChart")?.getContext("2d");
+            const ctx2 = chartContext("prodVolumeBarChart");
             prodVolumeBarChartInst = safeDestroyChart(prodVolumeBarChartInst);
             if (ctx2) {
                 prodVolumeBarChartInst = new Chart(ctx2, {
@@ -2991,11 +3325,13 @@
 
             const tileNames = Object.keys(tileAgg);
             const beforeSqArr = tileNames.map(n => tileAgg[n]?.beforeSq || 0);
+            const polishingArr = tileNames.map(n => tileAgg[n]?.polishingSq || 0);
+            const squaringArr = tileNames.map(n => tileAgg[n]?.squaringSq || 0);
             const sortingDmgArr = tileNames.map(n => tileAgg[n]?.sortingDmg || 0);
             const diagDmgArr = tileNames.map(n => tileAgg[n]?.diagDmg || 0);
             const sizeOutArr = tileNames.map(n => tileAgg[n]?.sizeOutDmg || 0);
 
-            const ctx3 = document.getElementById("prodDamageBarChart")?.getContext("2d");
+            const ctx3 = chartContext("prodDamageBarChart");
             prodDamageBarChartInst = safeDestroyChart(prodDamageBarChartInst);
             if (ctx3) {
                 prodDamageBarChartInst = new Chart(ctx3, {
@@ -3003,7 +3339,9 @@
                     data: {
                         labels: tileNames.length > 0 ? tileNames : ["No Tiles Recorded"],
                         datasets: [
-                            { label: "Before Sq Dmg", data: beforeSqArr.length > 0 ? beforeSqArr : [0], backgroundColor: "#f59e0b", borderRadius: 6 },
+                            { label: "Before Process", data: beforeSqArr.length > 0 ? beforeSqArr : [0], backgroundColor: "#14b8a6", borderRadius: 6 },
+                            { label: "Polishing", data: polishingArr.length > 0 ? polishingArr : [0], backgroundColor: "#d946ef", borderRadius: 6 },
+                            { label: "Squaring", data: squaringArr.length > 0 ? squaringArr : [0], backgroundColor: "#f97316", borderRadius: 6 },
                             { label: "Sorting Dmg", data: sortingDmgArr.length > 0 ? sortingDmgArr : [0], backgroundColor: "#ef4444", borderRadius: 6 },
                             { label: "Diagonal Dmg", data: diagDmgArr.length > 0 ? diagDmgArr : [0], backgroundColor: "#8b5cf6", borderRadius: 6 },
                             { label: "Size Out Dmg", data: sizeOutArr.length > 0 ? sizeOutArr : [0], backgroundColor: "#3b82f6", borderRadius: 6 }
@@ -3017,7 +3355,7 @@
             const deptAvgYields = effData.deptRows.map(r => Number(r.yieldPct.toFixed(1)));
             const deptEffVals = effData.deptRows.map(r => Number(r.efficiencyPct.toFixed(1)));
 
-            const ctx4 = document.getElementById("prodShiftPieChart")?.getContext("2d");
+            const ctx4 = chartContext("prodShiftPieChart");
             prodShiftPieChartInst = safeDestroyChart(prodShiftPieChartInst);
             if (ctx4) {
                 prodShiftPieChartInst = new Chart(ctx4, {
@@ -3033,7 +3371,7 @@
                 });
             }
 
-            const ctxEff = document.getElementById("deptEfficiencyBarChart")?.getContext("2d");
+            const ctxEff = chartContext("deptEfficiencyBarChart");
             deptEfficiencyBarChartInst = safeDestroyChart(deptEfficiencyBarChartInst);
             if (ctxEff) {
                 deptEfficiencyBarChartInst = new Chart(ctxEff, {
@@ -3278,7 +3616,7 @@
             const mMtbfVals = machineRows.map(m => Number(m.mtbfMins.toFixed(1)));
             const mMttrVals = machineRows.map(m => Number(m.mttrMins.toFixed(1)));
 
-            const ctxMtbf = document.getElementById("machineMtbfBarChart")?.getContext("2d");
+            const ctxMtbf = chartContext("machineMtbfBarChart");
             machineMtbfBarChartInst = safeDestroyChart(machineMtbfBarChartInst);
             if (ctxMtbf) {
                 machineMtbfBarChartInst = new Chart(ctxMtbf, {
@@ -3303,7 +3641,7 @@
                 });
             }
 
-            const ctxMttr = document.getElementById("machineMttrBarChart")?.getContext("2d");
+            const ctxMttr = chartContext("machineMttrBarChart");
             machineMttrBarChartInst = safeDestroyChart(machineMttrBarChartInst);
             if (ctxMttr) {
                 machineMttrBarChartInst = new Chart(ctxMttr, {
@@ -3356,7 +3694,7 @@
                 });
             });
 
-            const ctxComplete = document.getElementById("stopCompleteGroupedChart")?.getContext("2d");
+            const ctxComplete = chartContext("stopCompleteGroupedChart");
             stopCompleteGroupedChartInst = safeDestroyChart(stopCompleteGroupedChartInst);
             if (ctxComplete) {
                 stopCompleteGroupedChartInst = new Chart(ctxComplete, {
@@ -3384,7 +3722,7 @@
             const speedLabels = filteredProds.map(p => `${p.Date} (${p.Department} - ${p.Shift})`);
             const speedVals = filteredProds.map(p => parseFloat(p.LineSpeed) || 25);
 
-            const ctx3 = document.getElementById("stopLineSpeedChart")?.getContext("2d");
+            const ctx3 = chartContext("stopLineSpeedChart");
             stopLineSpeedChartInst = safeDestroyChart(stopLineSpeedChartInst);
             if (ctx3) {
                 stopLineSpeedChartInst = new Chart(ctx3, {
@@ -3401,7 +3739,7 @@
             const deptDowntimeVals = deptLabels.map(d => deptStats[d].downtimeMins);
             const deptMtbfVals = deptLabels.map(d => Number(deptStats[d].mtbfMins.toFixed(1)));
 
-            const ctx4 = document.getElementById("stopDeptBarChart")?.getContext("2d");
+            const ctx4 = chartContext("stopDeptBarChart");
             stopDeptBarChartInst = safeDestroyChart(stopDeptBarChartInst);
             if (ctx4) {
                 stopDeptBarChartInst = new Chart(ctx4, {
@@ -3468,7 +3806,7 @@
             const supYields = supsList.map(s => Number(s.avgYield.toFixed(2)));
             const supDowntimes = supsList.map(s => s.totalDowntime);
 
-            const ctx1 = document.getElementById("supYieldBarChart")?.getContext("2d");
+            const ctx1 = chartContext("supYieldBarChart");
             supYieldBarChartInst = safeDestroyChart(supYieldBarChartInst);
             if (ctx1) {
                 supYieldBarChartInst = new Chart(ctx1, {
@@ -3481,7 +3819,7 @@
                 });
             }
 
-            const ctx2 = document.getElementById("supDowntimeBarChart")?.getContext("2d");
+            const ctx2 = chartContext("supDowntimeBarChart");
             supDowntimeBarChartInst = safeDestroyChart(supDowntimeBarChartInst);
             if (ctx2) {
                 supDowntimeBarChartInst = new Chart(ctx2, {
@@ -3514,37 +3852,45 @@
 
         function addTileRow(prefill = null) {
             const container = document.getElementById("tileRowsContainer");
-            const rowId = Date.now() + "_" + Math.floor(Math.random() * 10000);
-            const optionsHTML = appData.tileTypes
-                .map(t => `<option value="${escapeHtml(t.TileTypeName)}" data-factor="${t.SqMetersFactor}">${escapeHtml(t.TileTypeName)} (${t.SqMetersFactor} m²)</option>`)
-                .join("");
+            const rowId = "trow_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+            const is06 = entryDeptIs06();
+            const beforeLabel = is06 ? "Before polishing Dmg" : "Before Sq Dmg";
+            const initial = (appData.tileTypes || [])[0] || { TileTypeName: "", SqMetersFactor: 0.36 };
+            let initialName = prefill?.TileTypeName || initial.TileTypeName || "";
+            let initialFactor = initial.SqMetersFactor || 0.36;
+            const matchedType = (appData.tileTypes || []).find(t => t.TileTypeName === initialName);
+            if (matchedType) initialFactor = matchedType.SqMetersFactor;
 
+            const v = (key, fallback) => prefill ? (prefill[key] ?? 0) : fallback;
             const html = `
-                <div class="tile-row bg-slate-50 p-4 rounded-2xl border space-y-3 relative animate-slide-up" id="trow_${rowId}">
-                    <div class="flex justify-between items-center gap-2">
-                        <select onchange="calculateLiveSummary()" class="tile-type-select p-2 border rounded-xl text-sm bg-white font-medium w-full sm:w-2/3">${optionsHTML}</select>
-                        <button type="button" onclick="removeTileRow(this)" class="text-rose-500 hover:text-rose-700 text-xs font-semibold shrink-0">Remove</button>
+                <div class="tile-row bg-slate-50 p-4 rounded-2xl border space-y-3 relative animate-slide-up" id="${rowId}">
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="tile-search-wrap relative flex-1">
+                            <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Search or select tile type</label>
+                            <input type="text" autocomplete="off" placeholder="Search or select tile type" class="tile-search w-full p-2.5 border rounded-xl text-sm bg-white font-medium" value="${escapeHtml(initialName)}" oninput="filterTileSuggestions(this)" onfocus="filterTileSuggestions(this)" onblur="commitTileSearch(this)">
+                            <div class="tile-suggest hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl"></div>
+                        </div>
+                        <button type="button" onclick="removeTileRow(this)" class="text-rose-500 hover:text-rose-700 text-xs font-semibold shrink-0 mt-6">Remove</button>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
-                        <div><label class="block text-slate-500 mb-1">Sorted Pcs</label><input type="number" min="0" class="t-sorted w-full p-2 border rounded-xl bg-white" value="${prefill ? (prefill.SortedPcs ?? 0) : 100}" oninput="calculateLiveSummary()"></div>
-                        <div><label class="block text-slate-500 mb-1">Sellable Pcs</label><input type="number" min="0" class="t-sellable w-full p-2 border rounded-xl bg-white" value="${prefill ? (prefill.SellablePcs ?? 0) : 90}" oninput="calculateLiveSummary()"></div>
-                        <div><label class="block text-slate-500 mb-1">C-Grade Pcs</label><input type="number" min="0" class="t-cgrade w-full p-2 border rounded-xl bg-white" value="${prefill ? (prefill.CGradePcs ?? 0) : 5}" oninput="calculateLiveSummary()"></div>
-                        <div><label class="block text-slate-500 mb-1">Damage Pcs</label><input type="number" min="0" class="t-damage w-full p-2 border rounded-xl bg-white" value="${prefill ? (prefill.DamagePcs ?? 0) : 5}" oninput="calculateLiveSummary()"></div>
-                        <div><label class="block text-slate-500 mb-1">Before Sq Dmg</label><input type="number" min="0" class="t-before-sq w-full p-2 border rounded-xl bg-white" value="${prefill ? (prefill.BeforeSquaringDamages ?? 0) : 0}" oninput="calculateLiveSummary()"></div>
-                        <div><label class="block text-slate-500 mb-1">Diagonal Dmg</label><input type="number" min="0" class="t-diag w-full p-2 border rounded-xl bg-white" value="${prefill ? (prefill.DiagonalDamage ?? 0) : 0}" oninput="calculateLiveSummary()"></div>
-                        <div><label class="block text-slate-500 mb-1">Size Out Dmg</label><input type="number" min="0" class="t-sizeout w-full p-2 border rounded-xl bg-white" value="${prefill ? (prefill.SizeOutDamages ?? 0) : 0}" oninput="calculateLiveSummary()"></div>
-                        <div><label class="block text-slate-500 mb-1">Sorting Dmg</label><input type="number" min="0" class="t-sortdmg w-full p-2 border rounded-xl bg-white" value="${prefill ? (prefill.SortingDamages ?? 0) : 0}" oninput="calculateLiveSummary()"></div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs">
+                        <div><label class="block text-slate-500 mb-1">Sorted Pcs</label><input type="number" min="0" class="t-sorted w-full p-2 border rounded-xl bg-white" value="${v("SortedPcs", 100)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-slate-500 mb-1">Sellable Pcs</label><input type="number" min="0" class="t-sellable w-full p-2 border rounded-xl bg-white" value="${v("SellablePcs", 90)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-slate-500 mb-1">C-Grade Pcs</label><input type="number" min="0" class="t-cgrade w-full p-2 border rounded-xl bg-white" value="${v("CGradePcs", 5)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-slate-500 mb-1">Damage Pcs</label><input type="number" min="0" class="t-damage w-full p-2 border rounded-xl bg-white" value="${v("DamagePcs", 5)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="lbl-before block text-slate-500 mb-1">${beforeLabel}</label><input type="number" min="0" class="t-before-sq w-full p-2 border rounded-xl bg-white" value="${v("BeforeSquaringDamages", 0)}" oninput="calculateLiveSummary()"></div>
+                        <div class="wrap-polish ${is06 ? "" : "hidden"}"><label class="block text-fuchsia-700 mb-1">Polishing Damages</label><input type="number" min="0" class="t-polish w-full p-2 border rounded-xl bg-white" value="${v("PolishingDamages", 0)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-orange-700 mb-1">Squaring Damages</label><input type="number" min="0" class="t-squaring w-full p-2 border rounded-xl bg-white" value="${v("SquaringDamages", 0)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-slate-500 mb-1">Diagonal Dmg</label><input type="number" min="0" class="t-diag w-full p-2 border rounded-xl bg-white" value="${v("DiagonalDamage", 0)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-slate-500 mb-1">Size Out Dmg</label><input type="number" min="0" class="t-sizeout w-full p-2 border rounded-xl bg-white" value="${v("SizeOutDamages", 0)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-slate-500 mb-1">Sorting Dmg</label><input type="number" min="0" class="t-sortdmg w-full p-2 border rounded-xl bg-white" value="${v("SortingDamages", 0)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-lime-800 mb-1">Diagonal C-Grade <span class="text-[9px] font-semibold uppercase text-slate-400">analysis</span></label><input type="number" min="0" class="t-diag-cgrade w-full p-2 border border-lime-200 rounded-xl bg-lime-50/40" value="${v("DiagonalCGrade", 0)}" oninput="calculateLiveSummary()"></div>
+                        <div><label class="block text-cyan-800 mb-1">Size Out C-Grade <span class="text-[9px] font-semibold uppercase text-slate-400">analysis</span></label><input type="number" min="0" class="t-sizeout-cgrade w-full p-2 border border-cyan-200 rounded-xl bg-cyan-50/40" value="${v("SizeOutCGrade", 0)}" oninput="calculateLiveSummary()"></div>
                     </div>
                 </div>`;
             container.insertAdjacentHTML("beforeend", html);
-
-            if (prefill && prefill.TileTypeName) {
-                const rowElem = document.getElementById(`trow_${rowId}`);
-                const sel = rowElem.querySelector(".tile-type-select");
-                if ([...sel.options].some(o => o.value === prefill.TileTypeName)) {
-                    sel.value = prefill.TileTypeName;
-                }
-            }
+            const rowElem = document.getElementById(rowId);
+            rowElem.dataset.tileName = initialName;
+            rowElem.dataset.factor = String(initialFactor);
             calculateLiveSummary();
         }
 
@@ -3563,10 +3909,10 @@
             let catOptions = [...new Set(appData.downtimeCategories.map(c => c.MajorCategory))];
             if (catOptions.length === 0) catOptions = ["Production", "Mechanical", "Electrical", "Quality"];
             const majorOpts = catOptions.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
-            const rowId = Date.now() + "_" + Math.floor(Math.random() * 10000);
+            const rowId = "drow_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
 
             const html = `
-                <div class="down-row grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border items-center animate-slide-up" id="drow_${rowId}">
+                <div class="down-row grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border items-center animate-slide-up" id="${rowId}">
                     <select onchange="updateSubCategories(this)" class="down-major p-2.5 border rounded-xl text-sm bg-white font-medium">${majorOpts}</select>
                     <select class="down-sub p-2.5 border rounded-xl text-sm bg-white font-medium"><option value="General">General</option></select>
                     <input type="number" min="0" class="down-duration p-2.5 border rounded-xl text-sm bg-white font-medium" placeholder="Duration (Minutes)" value="${prefill ? (prefill.DurationMinutes ?? 0) : 15}" oninput="calculateLiveSummary()">
@@ -3574,7 +3920,7 @@
                 </div>`;
             container.insertAdjacentHTML("beforeend", html);
 
-            const rowElem = document.getElementById(`drow_${rowId}`);
+            const rowElem = document.getElementById(rowId);
             const majorSel = rowElem.querySelector(".down-major");
             if (prefill && prefill.MajorCategory && [...majorSel.options].some(o => o.value === prefill.MajorCategory)) {
                 majorSel.value = prefill.MajorCategory;
@@ -3600,22 +3946,20 @@
 
         function calculateLiveSummary() {
             let totalSellableSqM = 0, totalCGradeSqM = 0, totalDamagesSqM = 0, totalSortedSqM = 0;
+            let denomPcs = 0, numerPcs = 0;
+            let analysisDiagC = 0, analysisSizeOutC = 0;
 
             document.querySelectorAll(".tile-row").forEach(row => {
-                const select = row.querySelector(".tile-type-select");
-                const factor = parseFloat(select?.options[select.selectedIndex]?.getAttribute("data-factor")) || 0.36;
-
-                const sortedPcs = parseFloat(row.querySelector(".t-sorted").value) || 0;
-                const sellablePcs = parseFloat(row.querySelector(".t-sellable").value) || 0;
-                const cGradePcs = parseFloat(row.querySelector(".t-cgrade").value) || 0;
-                const damagePcs = parseFloat(row.querySelector(".t-damage").value) || 0;
-                const beforeSq = parseFloat(row.querySelector(".t-before-sq").value) || 0;
-                const sortDmg = parseFloat(row.querySelector(".t-sortdmg").value) || 0;
-
-                totalSellableSqM += Math.max(0, (sellablePcs - sortDmg) * factor);
-                totalCGradeSqM += Math.max(0, cGradePcs * factor);
-                totalDamagesSqM += Math.max(0, (damagePcs + sortDmg + beforeSq) * factor);
-                totalSortedSqM += Math.max(0, (sortedPcs + beforeSq) * factor);
+                const pcs = readTileRow(row);
+                const m = metricsFromPcs(pcs);
+                totalSellableSqM += m.sellableSqM;
+                totalCGradeSqM += m.cGradeSqM;
+                totalDamagesSqM += m.damagesSqM;
+                totalSortedSqM += m.sortedSqM;
+                denomPcs += m.sortedBasePcs;
+                numerPcs += m.sellableNetPcs;
+                analysisDiagC += pcs.diagCGrade || 0;
+                analysisSizeOutC += pcs.sizeOutCGrade || 0;
             });
 
             const sellableYield = totalSortedSqM > 0 ? (totalSellableSqM / totalSortedSqM) * 100 : 0;
@@ -3636,6 +3980,10 @@
             document.getElementById("calcCGradePct").innerText = `${cGradePct.toFixed(2)}%`;
             document.getElementById("calcDamagePct").innerText = `${damagePct.toFixed(2)}%`;
             document.getElementById("sumDowntimeBadge").innerText = `Total Stoppage: ${totalDownMins.toFixed(0)} mins`;
+            const formula = document.getElementById("yieldFormulaLive");
+            if (formula) {
+                formula.innerText = `Sellable yield = (Sellable pcs − Sorting dmg) / (Sorted + Before + Polishing + Squaring) = ${numerPcs.toFixed(0)} / ${denomPcs.toFixed(0)} pcs = ${sellableYield.toFixed(2)}%. Diagonal C-Grade ${analysisDiagC.toFixed(0)} pcs and Size Out C-Grade ${analysisSizeOutC.toFixed(0)} pcs are analysis only — not in yield, C-Grade, or damages.`;
+            }
         }
 
         function submitProduction() {
@@ -3687,35 +4035,36 @@
             };
 
             const items = [];
+            let missingTile = false;
             document.querySelectorAll(".tile-row").forEach(row => {
-                const select = row.querySelector(".tile-type-select");
-                const factor = parseFloat(select?.options[select.selectedIndex]?.getAttribute("data-factor")) || 0.36;
-                const sortedPcs = parseFloat(row.querySelector(".t-sorted").value) || 0;
-                const sellablePcs = parseFloat(row.querySelector(".t-sellable").value) || 0;
-                const cGradePcs = parseFloat(row.querySelector(".t-cgrade").value) || 0;
-                const damagePcs = parseFloat(row.querySelector(".t-damage").value) || 0;
-                const beforeSq = parseFloat(row.querySelector(".t-before-sq").value) || 0;
-                const diag = parseFloat(row.querySelector(".t-diag").value) || 0;
-                const sizeOut = parseFloat(row.querySelector(".t-sizeout").value) || 0;
-                const sortDmg = parseFloat(row.querySelector(".t-sortdmg").value) || 0;
-
+                const pcs = readTileRow(row);
+                if (!pcs.name) missingTile = true;
+                const m = metricsFromPcs(pcs);
                 items.push({
                     EntryID: entryId,
-                    TileTypeName: select.value,
-                    SortedPcs: sortedPcs,
-                    SellablePcs: sellablePcs,
-                    CGradePcs: cGradePcs,
-                    DamagePcs: damagePcs,
-                    BeforeSquaringDamages: beforeSq,
-                    DiagonalDamage: diag,
-                    SizeOutDamages: sizeOut,
-                    SortingDamages: sortDmg,
-                    SellableSqM: Number(Math.max(0, (sellablePcs - sortDmg) * factor).toFixed(2)),
-                    CGradeSqM: Number(Math.max(0, cGradePcs * factor).toFixed(2)),
-                    DamagesSqM: Number(Math.max(0, (damagePcs + sortDmg + beforeSq) * factor).toFixed(2)),
-                    SortedSqM: Number(Math.max(0, (sortedPcs + beforeSq) * factor).toFixed(2))
+                    TileTypeName: pcs.name,
+                    SortedPcs: pcs.sorted,
+                    SellablePcs: pcs.sellable,
+                    CGradePcs: pcs.cGrade,
+                    DamagePcs: pcs.damage,
+                    BeforeSquaringDamages: pcs.before,
+                    SquaringDamages: pcs.squaring,
+                    PolishingDamages: pcs.polishing,
+                    DiagonalDamage: pcs.diag,
+                    SizeOutDamages: pcs.sizeOut,
+                    SortingDamages: pcs.sorting,
+                    DiagonalCGrade: pcs.diagCGrade,
+                    SizeOutCGrade: pcs.sizeOutCGrade,
+                    SellableSqM: Number(m.sellableSqM.toFixed(2)),
+                    CGradeSqM: Number(m.cGradeSqM.toFixed(2)),
+                    DamagesSqM: Number(m.damagesSqM.toFixed(2)),
+                    SortedSqM: Number(m.sortedSqM.toFixed(2))
                 });
             });
+            if (missingTile) {
+                showToast("Search and select a tile type on every row.", "warning");
+                return;
+            }
 
             const downtimes = [];
             document.querySelectorAll(".down-row").forEach(row => {
@@ -3848,11 +4197,15 @@
         const entryId = s.EntryID;
         let totalSortedPcs = 0;
         let totalBeforeSq = 0;
+        let totalSquaring = 0;
+        let totalPolishing = 0;
     
         (appData.productionItems || []).forEach(item => {
             if (item.EntryID !== entryId) return;
-            totalSortedPcs += (parseFloat(item.SortedPcs) || 0) + (parseFloat(item.BeforeSquaringDamages) || 0);
+            totalSortedPcs += (parseFloat(item.SortedPcs) || 0) + (parseFloat(item.BeforeSquaringDamages) || 0) + (parseFloat(item.PolishingDamages) || 0) + (parseFloat(item.SquaringDamages) || 0);
             totalBeforeSq += parseFloat(item.BeforeSquaringDamages) || 0;
+            totalSquaring += parseFloat(item.SquaringDamages) || 0;
+            totalPolishing += parseFloat(item.PolishingDamages) || 0;
         });
     
         // Group stoppages
@@ -3901,6 +4254,8 @@
             .replace(/\{sorted\}/g, Number(s.totalSortedSqM ?? s.TotalSortedSqM ?? 0).toFixed(0))
             .replace(/\{totalSortedPcs\}/g, totalSortedPcs)
             .replace(/\{beforeSq\}/g, totalBeforeSq)
+            .replace(/\{squaring\}/g, totalSquaring)
+            .replace(/\{polishing\}/g, totalPolishing)
             .replace(/\{totalDT\}/g, totalDT)
             .replace(/\{productionStops\}/g, productionStops.length ? productionStops.join("\n") : "-")
             .replace(/\{electricalStops\}/g, electricalStops.length ? electricalStops.join("\n") : "-")
@@ -4165,24 +4520,11 @@
             const tileStats = {};
             const deptStats = {};
             ["Sorting 05", "Sorting 06", "Sorting 07"].forEach(d => {
-                deptStats[d] = {
-                    department: d,
-                    entryIds: new Set(),
-                    sortedSqM: 0,
-                    totalDamagesSqM: 0,
-                    diagSqM: 0, diagPcs: 0,
-                    sizeOutSqM: 0, sizeOutPcs: 0,
-                    sortingSqM: 0, sortingPcs: 0
-                };
+                deptStats[d] = freshDefectBucket({ department: d, entryIds: new Set() });
             });
 
             const shiftSeriesMap = {};
-
-            let totalSortedSqM = 0;
-            let totalReportedDamagesSqM = 0;
-            let totalDiagSqM = 0, totalDiagPcs = 0;
-            let totalSizeOutSqM = 0, totalSizeOutPcs = 0;
-            let totalSortingSqM = 0, totalSortingPcs = 0;
+            const totals = freshDefectBucket();
 
             appData.productionItems.forEach(item => {
                 const prod = prodById[item.EntryID];
@@ -4198,68 +4540,43 @@
                 const diagPcs = parseFloat(item.DiagonalDamage) || 0;
                 const sizeOutPcs = parseFloat(item.SizeOutDamages) || 0;
                 const sortingPcs = parseFloat(item.SortingDamages) || 0;
+                const squaringPcs = parseFloat(item.SquaringDamages) || 0;
+                const polishingPcs = parseFloat(item.PolishingDamages) || 0;
+                const beforePcs = parseFloat(item.BeforeSquaringDamages) || 0;
+                const diagCPcs = parseFloat(item.DiagonalCGrade) || 0;
+                const sizeOutCPcs = parseFloat(item.SizeOutCGrade) || 0;
 
-                const diagSqM = diagPcs * factor;
-                const sizeOutSqM = sizeOutPcs * factor;
-                const sortingSqM = sortingPcs * factor;
+                const piece = {
+                    sortedSqM: sSqM,
+                    totalDamagesSqM: itemDmgSqM,
+                    diagSqM: diagPcs * factor, diagPcs,
+                    sizeOutSqM: sizeOutPcs * factor, sizeOutPcs,
+                    sortingSqM: sortingPcs * factor, sortingPcs,
+                    squaringSqM: squaringPcs * factor, squaringPcs,
+                    polishingSqM: polishingPcs * factor, polishingPcs,
+                    beforeSqM: beforePcs * factor, beforePcs,
+                    diagCSqM: diagCPcs * factor, diagCPcs,
+                    sizeOutCSqM: sizeOutCPcs * factor, sizeOutCPcs
+                };
 
-                totalSortedSqM += sSqM;
-                totalReportedDamagesSqM += itemDmgSqM;
-                totalDiagSqM += diagSqM; totalDiagPcs += diagPcs;
-                totalSizeOutSqM += sizeOutSqM; totalSizeOutPcs += sizeOutPcs;
-                totalSortingSqM += sortingSqM; totalSortingPcs += sortingPcs;
+                const addInto = (bucket) => {
+                    ["sortedSqM", "totalDamagesSqM", "diagSqM", "diagPcs", "sizeOutSqM", "sizeOutPcs", "sortingSqM", "sortingPcs", "squaringSqM", "squaringPcs", "polishingSqM", "polishingPcs", "beforeSqM", "beforePcs", "diagCSqM", "diagCPcs", "sizeOutCSqM", "sizeOutCPcs"].forEach(k => {
+                        bucket[k] += piece[k] || 0;
+                    });
+                };
+                addInto(totals);
 
-                if (!tileStats[tName]) {
-                    tileStats[tName] = {
-                        tileType: tName,
-                        sortedSqM: 0,
-                        totalDamagesSqM: 0,
-                        diagSqM: 0, diagPcs: 0,
-                        sizeOutSqM: 0, sizeOutPcs: 0,
-                        sortingSqM: 0, sortingPcs: 0
-                    };
-                }
-                tileStats[tName].sortedSqM += sSqM;
-                tileStats[tName].totalDamagesSqM += itemDmgSqM;
-                tileStats[tName].diagSqM += diagSqM; tileStats[tName].diagPcs += diagPcs;
-                tileStats[tName].sizeOutSqM += sizeOutSqM; tileStats[tName].sizeOutPcs += sizeOutPcs;
-                tileStats[tName].sortingSqM += sortingSqM; tileStats[tName].sortingPcs += sortingPcs;
+                if (!tileStats[tName]) tileStats[tName] = freshDefectBucket({ tileType: tName });
+                addInto(tileStats[tName]);
 
                 const dName = prod.Department || "Sorting 05";
-                if (!deptStats[dName]) {
-                    deptStats[dName] = {
-                        department: dName,
-                        entryIds: new Set(),
-                        sortedSqM: 0,
-                        totalDamagesSqM: 0,
-                        diagSqM: 0, diagPcs: 0,
-                        sizeOutSqM: 0, sizeOutPcs: 0,
-                        sortingSqM: 0, sortingPcs: 0
-                    };
-                }
+                if (!deptStats[dName]) deptStats[dName] = freshDefectBucket({ department: dName, entryIds: new Set() });
                 deptStats[dName].entryIds.add(prod.EntryID);
-                deptStats[dName].sortedSqM += sSqM;
-                deptStats[dName].totalDamagesSqM += itemDmgSqM;
-                deptStats[dName].diagSqM += diagSqM; deptStats[dName].diagPcs += diagPcs;
-                deptStats[dName].sizeOutSqM += sizeOutSqM; deptStats[dName].sizeOutPcs += sizeOutPcs;
-                deptStats[dName].sortingSqM += sortingSqM; deptStats[dName].sortingPcs += sortingPcs;
+                addInto(deptStats[dName]);
 
                 const sKey = `${prod.Date} (${dName} - ${prod.Shift})`;
-                if (!shiftSeriesMap[sKey]) {
-                    shiftSeriesMap[sKey] = {
-                        label: sKey,
-                        sortedSqM: 0,
-                        totalDamagesSqM: 0,
-                        diagSqM: 0,
-                        sizeOutSqM: 0,
-                        sortingSqM: 0
-                    };
-                }
-                shiftSeriesMap[sKey].sortedSqM += sSqM;
-                shiftSeriesMap[sKey].totalDamagesSqM += itemDmgSqM;
-                shiftSeriesMap[sKey].diagSqM += diagSqM;
-                shiftSeriesMap[sKey].sizeOutSqM += sizeOutSqM;
-                shiftSeriesMap[sKey].sortingSqM += sortingSqM;
+                if (!shiftSeriesMap[sKey]) shiftSeriesMap[sKey] = freshDefectBucket({ label: sKey });
+                addInto(shiftSeriesMap[sKey]);
             });
 
             const calcPct = (partSqM, rowSortedSqM, rowTotalDmgSqM) => {
@@ -4267,50 +4584,69 @@
                 return denom > 0 ? (partSqM / denom) * 100 : 0;
             };
 
-            const combinedSqM = totalDiagSqM + totalSizeOutSqM + totalSortingSqM;
-            const diagPct = calcPct(totalDiagSqM, totalSortedSqM, totalReportedDamagesSqM);
-            const sizeOutPct = calcPct(totalSizeOutSqM, totalSortedSqM, totalReportedDamagesSqM);
-            const sortingPct = calcPct(totalSortingSqM, totalSortedSqM, totalReportedDamagesSqM);
-            const combinedPct = calcPct(combinedSqM, totalSortedSqM, totalReportedDamagesSqM);
-
-            const tileRows = Object.values(tileStats).map(r => {
+            const withPct = (r) => {
                 const rCombSqM = r.diagSqM + r.sizeOutSqM + r.sortingSqM;
+                const processSqM = r.beforeSqM + r.polishingSqM + r.squaringSqM;
+                const ofSorted = (part) => r.sortedSqM > 0 ? (part / r.sortedSqM) * 100 : 0;
                 return {
                     ...r,
                     diagPct: calcPct(r.diagSqM, r.sortedSqM, r.totalDamagesSqM),
                     sizeOutPct: calcPct(r.sizeOutSqM, r.sortedSqM, r.totalDamagesSqM),
                     sortingPct: calcPct(r.sortingSqM, r.sortedSqM, r.totalDamagesSqM),
-                    combinedPct: calcPct(rCombSqM, r.sortedSqM, r.totalDamagesSqM)
+                    squaringPct: calcPct(r.squaringSqM, r.sortedSqM, r.totalDamagesSqM),
+                    polishingPct: calcPct(r.polishingSqM, r.sortedSqM, r.totalDamagesSqM),
+                    beforePct: calcPct(r.beforeSqM, r.sortedSqM, r.totalDamagesSqM),
+                    combinedPct: calcPct(rCombSqM, r.sortedSqM, r.totalDamagesSqM),
+                    processSqM,
+                    processPct: calcPct(processSqM, r.sortedSqM, r.totalDamagesSqM),
+                    diagCPct: ofSorted(r.diagCSqM),
+                    sizeOutCPct: ofSorted(r.sizeOutCSqM)
                 };
-            });
+            };
 
-            const deptRows = Object.values(deptStats).map(r => {
-                const rCombSqM = r.diagSqM + r.sizeOutSqM + r.sortingSqM;
-                return {
-                    ...r,
-                    shiftsCount: r.entryIds.size,
-                    diagPct: calcPct(r.diagSqM, r.sortedSqM, r.totalDamagesSqM),
-                    sizeOutPct: calcPct(r.sizeOutSqM, r.sortedSqM, r.totalDamagesSqM),
-                    sortingPct: calcPct(r.sortingSqM, r.sortedSqM, r.totalDamagesSqM),
-                    combinedPct: calcPct(rCombSqM, r.sortedSqM, r.totalDamagesSqM)
-                };
-            });
-
-            const shiftSeries = Object.values(shiftSeriesMap).map(s => ({
-                label: s.label,
-                diagPct: Number(calcPct(s.diagSqM, s.sortedSqM, s.totalDamagesSqM).toFixed(2)),
-                sizeOutPct: Number(calcPct(s.sizeOutSqM, s.sortedSqM, s.totalDamagesSqM).toFixed(2)),
-                sortingPct: Number(calcPct(s.sortingSqM, s.sortedSqM, s.totalDamagesSqM).toFixed(2))
-            }));
+            const combinedSqM = totals.diagSqM + totals.sizeOutSqM + totals.sortingSqM;
+            const processSqM = totals.beforeSqM + totals.polishingSqM + totals.squaringSqM;
 
             return {
                 deptFilter, tileFilter, shiftFilter, periodFilter, fromDate, toDate, basis,
-                totalSortedSqM, totalReportedDamagesSqM,
-                totalDiagSqM, totalDiagPcs, diagPct,
-                totalSizeOutSqM, totalSizeOutPcs, sizeOutPct,
-                totalSortingSqM, totalSortingPcs, sortingPct,
-                combinedSqM, combinedPct,
-                tileRows, deptRows, shiftSeries
+                totalSortedSqM: totals.sortedSqM,
+                totalReportedDamagesSqM: totals.totalDamagesSqM,
+                totalDiagSqM: totals.diagSqM, totalDiagPcs: totals.diagPcs,
+                diagPct: calcPct(totals.diagSqM, totals.sortedSqM, totals.totalDamagesSqM),
+                totalSizeOutSqM: totals.sizeOutSqM, totalSizeOutPcs: totals.sizeOutPcs,
+                sizeOutPct: calcPct(totals.sizeOutSqM, totals.sortedSqM, totals.totalDamagesSqM),
+                totalSortingSqM: totals.sortingSqM, totalSortingPcs: totals.sortingPcs,
+                sortingPct: calcPct(totals.sortingSqM, totals.sortedSqM, totals.totalDamagesSqM),
+                totalSquaringSqM: totals.squaringSqM, totalSquaringPcs: totals.squaringPcs,
+                squaringPct: calcPct(totals.squaringSqM, totals.sortedSqM, totals.totalDamagesSqM),
+                totalPolishingSqM: totals.polishingSqM, totalPolishingPcs: totals.polishingPcs,
+                polishingPct: calcPct(totals.polishingSqM, totals.sortedSqM, totals.totalDamagesSqM),
+                totalBeforeSqM: totals.beforeSqM, totalBeforePcs: totals.beforePcs,
+                beforePct: calcPct(totals.beforeSqM, totals.sortedSqM, totals.totalDamagesSqM),
+                combinedSqM,
+                combinedPct: calcPct(combinedSqM, totals.sortedSqM, totals.totalDamagesSqM),
+                processSqM,
+                processPct: calcPct(processSqM, totals.sortedSqM, totals.totalDamagesSqM),
+                totalDiagCSqM: totals.diagCSqM, totalDiagCPcs: totals.diagCPcs,
+                diagCPct: totals.sortedSqM > 0 ? (totals.diagCSqM / totals.sortedSqM) * 100 : 0,
+                totalSizeOutCSqM: totals.sizeOutCSqM, totalSizeOutCPcs: totals.sizeOutCPcs,
+                sizeOutCPct: totals.sortedSqM > 0 ? (totals.sizeOutCSqM / totals.sortedSqM) * 100 : 0,
+                tileRows: Object.values(tileStats).map(withPct),
+                deptRows: Object.values(deptStats).map(r => ({ ...withPct(r), shiftsCount: r.entryIds.size })),
+                shiftSeries: Object.values(shiftSeriesMap).map(s => {
+                    const row = withPct(s);
+                    return {
+                        label: s.label,
+                        diagPct: Number(row.diagPct.toFixed(2)),
+                        sizeOutPct: Number(row.sizeOutPct.toFixed(2)),
+                        sortingPct: Number(row.sortingPct.toFixed(2)),
+                        squaringPct: Number(row.squaringPct.toFixed(2)),
+                        polishingPct: Number(row.polishingPct.toFixed(2)),
+                        beforePct: Number(row.beforePct.toFixed(2)),
+                        diagCPct: Number(row.diagCPct.toFixed(2)),
+                        sizeOutCPct: Number(row.sizeOutCPct.toFixed(2))
+                    };
+                })
             };
         }
 
@@ -4331,17 +4667,30 @@
                 subEl.innerText = `Dept: ${deptDesc} • Tile: ${tileDesc} • ${shiftDesc} • Period: ${periodDesc} • Basis: ${basisLabel}`;
             }
 
-            document.getElementById("kpiDiagonalPct").innerText = `${summary.diagPct.toFixed(2)}%`;
-            document.getElementById("kpiDiagonalAreaSub").innerText = `${summary.totalDiagSqM.toFixed(2)} m² (${Math.round(summary.totalDiagPcs)} pcs) ${basisLabel}`;
-
-            document.getElementById("kpiSizeOutPct").innerText = `${summary.sizeOutPct.toFixed(2)}%`;
-            document.getElementById("kpiSizeOutAreaSub").innerText = `${summary.totalSizeOutSqM.toFixed(2)} m² (${Math.round(summary.totalSizeOutPcs)} pcs) ${basisLabel}`;
-
-            document.getElementById("kpiSortingDmgPct").innerText = `${summary.sortingPct.toFixed(2)}%`;
-            document.getElementById("kpiSortingDmgAreaSub").innerText = `${summary.totalSortingSqM.toFixed(2)} m² (${Math.round(summary.totalSortingPcs)} pcs) ${basisLabel}`;
-
-            document.getElementById("kpiCombinedDefectPct").innerText = `${summary.combinedPct.toFixed(2)}%`;
-            document.getElementById("kpiCombinedDefectSub").innerText = `${summary.combinedSqM.toFixed(2)} m² of ${summary.totalSortedSqM.toFixed(2)} m² sorted`;
+            const setTxt = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = text;
+            };
+            setTxt("kpiDiagonalPct", `${summary.diagPct.toFixed(2)}%`);
+            setTxt("kpiDiagonalAreaSub", `${summary.totalDiagSqM.toFixed(2)} m² (${Math.round(summary.totalDiagPcs)} pcs) ${basisLabel}`);
+            setTxt("kpiSizeOutPct", `${summary.sizeOutPct.toFixed(2)}%`);
+            setTxt("kpiSizeOutAreaSub", `${summary.totalSizeOutSqM.toFixed(2)} m² (${Math.round(summary.totalSizeOutPcs)} pcs) ${basisLabel}`);
+            setTxt("kpiSortingDmgPct", `${summary.sortingPct.toFixed(2)}%`);
+            setTxt("kpiSortingDmgAreaSub", `${summary.totalSortingSqM.toFixed(2)} m² (${Math.round(summary.totalSortingPcs)} pcs) ${basisLabel}`);
+            setTxt("kpiCombinedDefectPct", `${summary.combinedPct.toFixed(2)}%`);
+            setTxt("kpiCombinedDefectSub", `${summary.combinedSqM.toFixed(2)} m² of ${summary.totalSortedSqM.toFixed(2)} m² sorted`);
+            setTxt("kpiSquaringPct", `${summary.squaringPct.toFixed(2)}%`);
+            setTxt("kpiSquaringAreaSub", `${summary.totalSquaringSqM.toFixed(2)} m² (${Math.round(summary.totalSquaringPcs)} pcs) ${basisLabel}`);
+            setTxt("kpiBeforePct", `${summary.beforePct.toFixed(2)}%`);
+            setTxt("kpiBeforeAreaSub", `${summary.totalBeforeSqM.toFixed(2)} m² (${Math.round(summary.totalBeforePcs)} pcs) ${basisLabel}`);
+            setTxt("kpiPolishingPct", `${summary.polishingPct.toFixed(2)}%`);
+            setTxt("kpiPolishingAreaSub", `${summary.totalPolishingSqM.toFixed(2)} m² (${Math.round(summary.totalPolishingPcs)} pcs) ${basisLabel}`);
+            setTxt("kpiProcessPct", `${summary.processPct.toFixed(2)}%`);
+            setTxt("kpiProcessSub", `${summary.processSqM.toFixed(2)} m² added into sorted volume`);
+            setTxt("kpiDiagCPct", `${summary.diagCPct.toFixed(2)}%`);
+            setTxt("kpiDiagCAreaSub", `${summary.totalDiagCSqM.toFixed(2)} m² (${Math.round(summary.totalDiagCPcs)} pcs) of sorted · analysis only`);
+            setTxt("kpiSizeOutCPct", `${summary.sizeOutCPct.toFixed(2)}%`);
+            setTxt("kpiSizeOutCAreaSub", `${summary.totalSizeOutCSqM.toFixed(2)} m² (${Math.round(summary.totalSizeOutCPcs)} pcs) of sorted · analysis only`);
 
             document.getElementById("defectTileSummaryBody").innerHTML = summary.tileRows.map(r => `
                 <tr class="hover:bg-slate-50">
@@ -4353,8 +4702,18 @@
                     <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-sky-700">${r.sizeOutPct.toFixed(2)}%</span></td>
                     <td class="p-3 text-rose-700 font-semibold">${r.sortingSqM.toFixed(2)} m²</td>
                     <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700">${r.sortingPct.toFixed(2)}%</span></td>
+                    <td class="p-3 text-orange-700 font-semibold">${r.squaringSqM.toFixed(2)} m²</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700">${r.squaringPct.toFixed(2)}%</span></td>
+                    <td class="p-3 text-teal-700 font-semibold">${r.beforeSqM.toFixed(2)} m²</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700">${r.beforePct.toFixed(2)}%</span></td>
+                    <td class="p-3 text-fuchsia-700 font-semibold">${r.polishingSqM.toFixed(2)} m²</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-fuchsia-50 text-fuchsia-700">${r.polishingPct.toFixed(2)}%</span></td>
+                    <td class="p-3 text-lime-800 font-semibold">${r.diagCSqM.toFixed(2)} m²</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-lime-50 text-lime-800">${r.diagCPct.toFixed(2)}%</span></td>
+                    <td class="p-3 text-cyan-800 font-semibold">${r.sizeOutCSqM.toFixed(2)} m²</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-cyan-800">${r.sizeOutCPct.toFixed(2)}%</span></td>
                     <td class="p-3 font-bold text-amber-700">${r.combinedPct.toFixed(2)}%</td>
-                </tr>`).join("") || `<tr><td colspan="9" class="p-4 text-center text-slate-400">No tile defect records match the selected filters.</td></tr>`;
+                </tr>`).join("") || `<tr><td colspan="19" class="p-4 text-center text-slate-400">No tile defect records match the selected filters.</td></tr>`;
 
             document.getElementById("defectDeptSummaryBody").innerHTML = summary.deptRows.map(r => `
                 <tr class="hover:bg-slate-50">
@@ -4364,6 +4723,11 @@
                     <td class="p-3 text-violet-700 font-semibold">${r.diagSqM.toFixed(2)} m² <span class="font-bold">(${r.diagPct.toFixed(2)}%)</span></td>
                     <td class="p-3 text-sky-700 font-semibold">${r.sizeOutSqM.toFixed(2)} m² <span class="font-bold">(${r.sizeOutPct.toFixed(2)}%)</span></td>
                     <td class="p-3 text-rose-700 font-semibold">${r.sortingSqM.toFixed(2)} m² <span class="font-bold">(${r.sortingPct.toFixed(2)}%)</span></td>
+                    <td class="p-3 text-orange-700 font-semibold">${r.squaringSqM.toFixed(2)} m² <span class="font-bold">(${r.squaringPct.toFixed(2)}%)</span></td>
+                    <td class="p-3 text-teal-700 font-semibold">${r.beforeSqM.toFixed(2)} m² <span class="font-bold">(${r.beforePct.toFixed(2)}%)</span></td>
+                    <td class="p-3 text-fuchsia-700 font-semibold">${r.polishingSqM.toFixed(2)} m² <span class="font-bold">(${r.polishingPct.toFixed(2)}%)</span></td>
+                    <td class="p-3 text-lime-800 font-semibold">${r.diagCSqM.toFixed(2)} m² <span class="font-bold">(${r.diagCPct.toFixed(2)}%)</span></td>
+                    <td class="p-3 text-cyan-800 font-semibold">${r.sizeOutCSqM.toFixed(2)} m² <span class="font-bold">(${r.sizeOutCPct.toFixed(2)}%)</span></td>
                     <td class="p-3 font-bold text-amber-700">${r.combinedPct.toFixed(2)}%</td>
                 </tr>`).join("");
 
@@ -4372,7 +4736,7 @@
 
         function renderDefectCharts(summary) {
             const tileLabels = summary.tileRows.map(r => r.tileType);
-            const ctxTile = document.getElementById("defectByTilePctChart")?.getContext("2d");
+            const ctxTile = chartContext("defectByTilePctChart");
             defectByTilePctChartInst = safeDestroyChart(defectByTilePctChartInst);
             if (ctxTile) {
                 defectByTilePctChartInst = new Chart(ctxTile, {
@@ -4382,7 +4746,12 @@
                         datasets: [
                             { label: "Diagonal %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.diagPct.toFixed(2))) : [0], backgroundColor: "#8b5cf6", borderRadius: 6 },
                             { label: "Size Out %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.sizeOutPct.toFixed(2))) : [0], backgroundColor: "#0ea5e9", borderRadius: 6 },
-                            { label: "Sorting Dmg %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.sortingPct.toFixed(2))) : [0], backgroundColor: "#f43f5e", borderRadius: 6 }
+                            { label: "Sorting Dmg %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.sortingPct.toFixed(2))) : [0], backgroundColor: "#f43f5e", borderRadius: 6 },
+                            { label: "Squaring %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.squaringPct.toFixed(2))) : [0], backgroundColor: "#f97316", borderRadius: 6 },
+                            { label: "Before %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.beforePct.toFixed(2))) : [0], backgroundColor: "#14b8a6", borderRadius: 6 },
+                            { label: "Polishing %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.polishingPct.toFixed(2))) : [0], backgroundColor: "#d946ef", borderRadius: 6 },
+                            { label: "Diagonal C-Grade %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.diagCPct.toFixed(2))) : [0], backgroundColor: "#65a30d", borderRadius: 6 },
+                            { label: "Size Out C-Grade %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.sizeOutCPct.toFixed(2))) : [0], backgroundColor: "#0891b2", borderRadius: 6 }
                         ]
                     },
                     options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
@@ -4390,7 +4759,7 @@
             }
 
             const deptLabels = summary.deptRows.map(r => r.department);
-            const ctxDept = document.getElementById("defectByDeptPctChart")?.getContext("2d");
+            const ctxDept = chartContext("defectByDeptPctChart");
             defectByDeptPctChartInst = safeDestroyChart(defectByDeptPctChartInst);
             if (ctxDept) {
                 defectByDeptPctChartInst = new Chart(ctxDept, {
@@ -4400,7 +4769,11 @@
                         datasets: [
                             { label: "Diagonal %", data: summary.deptRows.map(r => Number(r.diagPct.toFixed(2))), backgroundColor: "#8b5cf6", borderRadius: 6 },
                             { label: "Size Out %", data: summary.deptRows.map(r => Number(r.sizeOutPct.toFixed(2))), backgroundColor: "#0ea5e9", borderRadius: 6 },
-                            { label: "Sorting Dmg %", data: summary.deptRows.map(r => Number(r.sortingPct.toFixed(2))), backgroundColor: "#f43f5e", borderRadius: 6 }
+                            { label: "Sorting Dmg %", data: summary.deptRows.map(r => Number(r.sortingPct.toFixed(2))), backgroundColor: "#f43f5e", borderRadius: 6 },
+                            { label: "Squaring %", data: summary.deptRows.map(r => Number(r.squaringPct.toFixed(2))), backgroundColor: "#f97316", borderRadius: 6 },
+                            { label: "Polishing %", data: summary.deptRows.map(r => Number(r.polishingPct.toFixed(2))), backgroundColor: "#d946ef", borderRadius: 6 },
+                            { label: "Diagonal C-Grade %", data: summary.deptRows.map(r => Number(r.diagCPct.toFixed(2))), backgroundColor: "#65a30d", borderRadius: 6 },
+                            { label: "Size Out C-Grade %", data: summary.deptRows.map(r => Number(r.sizeOutCPct.toFixed(2))), backgroundColor: "#0891b2", borderRadius: 6 }
                         ]
                     },
                     options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
@@ -4408,7 +4781,8 @@
             }
 
             const sLabels = summary.shiftSeries.map(s => s.label);
-            const ctxTrend = document.getElementById("defectTrendPctChart")?.getContext("2d");
+            const seriesOrZero = (key) => sLabels.length > 0 ? summary.shiftSeries.map(s => s[key]) : [0];
+            const ctxTrend = chartContext("defectTrendPctChart");
             defectTrendPctChartInst = safeDestroyChart(defectTrendPctChartInst);
             if (ctxTrend) {
                 defectTrendPctChartInst = new Chart(ctxTrend, {
@@ -4416,9 +4790,13 @@
                     data: {
                         labels: sLabels.length > 0 ? sLabels : ["No Shifts"],
                         datasets: [
-                            { label: "Diagonal %", data: sLabels.length > 0 ? summary.shiftSeries.map(s => s.diagPct) : [0], borderColor: "#8b5cf6", backgroundColor: "rgba(139, 92, 246, 0.1)", tension: 0.35 },
-                            { label: "Size Out %", data: sLabels.length > 0 ? summary.shiftSeries.map(s => s.sizeOutPct) : [0], borderColor: "#0ea5e9", backgroundColor: "rgba(14, 165, 233, 0.1)", tension: 0.35 },
-                            { label: "Sorting Dmg %", data: sLabels.length > 0 ? summary.shiftSeries.map(s => s.sortingPct) : [0], borderColor: "#f43f5e", backgroundColor: "rgba(244, 63, 94, 0.1)", tension: 0.35 }
+                            { label: "Diagonal %", data: seriesOrZero("diagPct"), borderColor: "#8b5cf6", tension: 0.35 },
+                            { label: "Size Out %", data: seriesOrZero("sizeOutPct"), borderColor: "#0ea5e9", tension: 0.35 },
+                            { label: "Sorting Dmg %", data: seriesOrZero("sortingPct"), borderColor: "#f43f5e", tension: 0.35 },
+                            { label: "Squaring %", data: seriesOrZero("squaringPct"), borderColor: "#f97316", tension: 0.35 },
+                            { label: "Polishing %", data: seriesOrZero("polishingPct"), borderColor: "#d946ef", tension: 0.35 },
+                            { label: "Diagonal C-Grade %", data: seriesOrZero("diagCPct"), borderColor: "#65a30d", tension: 0.35 },
+                            { label: "Size Out C-Grade %", data: seriesOrZero("sizeOutCPct"), borderColor: "#0891b2", tension: 0.35 }
                         ]
                     },
                     options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
@@ -4442,16 +4820,26 @@
                 "Diagonal Area (m2)", "Diagonal %",
                 "Size Out Area (m2)", "Size Out %",
                 "Sorting Damage Area (m2)", "Sorting Damage %",
-                "Combined 3-Defect %"
+                "Squaring Area (m2)", "Squaring %",
+                "Before Process Area (m2)", "Before Process %",
+                "Polishing Area (m2)", "Polishing %",
+                "Diagonal C-Grade Area (m2)", "Diagonal C-Grade % of Sorted",
+                "Size Out C-Grade Area (m2)", "Size Out C-Grade % of Sorted",
+                "Combined 3-Defect %", "Process Loss %"
             ];
             const rows = summary.tileRows.map(r => [
                 r.tileType, r.sortedSqM.toFixed(2), basisLabel,
                 r.diagSqM.toFixed(2), r.diagPct.toFixed(2),
                 r.sizeOutSqM.toFixed(2), r.sizeOutPct.toFixed(2),
                 r.sortingSqM.toFixed(2), r.sortingPct.toFixed(2),
-                r.combinedPct.toFixed(2)
+                r.squaringSqM.toFixed(2), r.squaringPct.toFixed(2),
+                r.beforeSqM.toFixed(2), r.beforePct.toFixed(2),
+                r.polishingSqM.toFixed(2), r.polishingPct.toFixed(2),
+                r.diagCSqM.toFixed(2), r.diagCPct.toFixed(2),
+                r.sizeOutCSqM.toFixed(2), r.sizeOutCPct.toFixed(2),
+                r.combinedPct.toFixed(2), r.processPct.toFixed(2)
             ]);
-            downloadCSV(headers, rows, `LankaTiles_Diagonal_SizeOut_SortingDamages_Pct_${getTodayDateStr()}.csv`);
+            downloadCSV(headers, rows, `LankaTiles_Defect_Damage_Pct_${getTodayDateStr()}.csv`);
             recordActivityLog("Export", "Exported Defect & Damage % CSV", `Exported ${summary.tileRows.length} tile rows (${basisLabel}).`);
             showToast("Defect & Damage % CSV exported.", "success");
         }
@@ -4662,7 +5050,10 @@
             showToast("Connection lost. Working in offline mode.", "warning");
         });
 
-        window.onload = function () {
+        function bootLankaTiles() {
+            const bootRoot = document.getElementById("authScreen");
+            if (!bootRoot || bootRoot.dataset.booted === "1") return;
+            bootRoot.dataset.booted = "1";
             setupPWA();
             loadPersistedState();
 
@@ -4707,7 +5098,10 @@
                     if (ok) console.log("Users loaded from cloud for login");
                 });
             }
-        };
-    </script>
+        }
+        window.bootLankaTiles = bootLankaTiles;
+
+bootLankaTiles();
+</script>
 </body>
 </html>
