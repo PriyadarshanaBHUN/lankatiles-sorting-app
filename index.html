@@ -555,7 +555,7 @@
                         </select>
                         <select id="filterPeriodProd" onchange="handlePeriodPresetChange('prod')" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
                             <option value="all">All Time</option>
-                            <option value="daily">Last 24 Hours</option>
+                            <option value="daily">Last Day</option>
                             <option value="weekly">Last 7 Days</option>
                             <option value="monthly">Last 30 Days</option>
                             <option value="custom">Custom Range</option>
@@ -777,7 +777,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <select id="filterPeriodStop" onchange="handlePeriodPresetChange('stop')" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
                             <option value="all">All Time</option>
-                            <option value="daily">Last 24 Hours</option>
+                            <option value="daily">Last Day</option>
                             <option value="weekly">Last 7 Days</option>
                             <option value="monthly">Last 30 Days</option>
                             <option value="custom">Custom Range</option>
@@ -972,7 +972,7 @@
                         </select>
                         <select id="filterPeriodDefect" onchange="handlePeriodPresetChange('defect')" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
                             <option value="all">All Time</option>
-                            <option value="daily">Last 24 Hours</option>
+                            <option value="daily">Last Day</option>
                             <option value="weekly">Last 7 Days</option>
                             <option value="monthly">Last 30 Days</option>
                             <option value="custom">Custom Range</option>
@@ -1040,6 +1040,58 @@
                     </div>
                 </div>
 
+                <div class="glass-card p-5 rounded-3xl shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm uppercase tracking-wide">Customize graphs</h4>
+                            <p id="defectChartHint" class="text-xs text-slate-500 mt-1">Tick a family to show it. Stack keeps Diagonal Damage with Diagonal C-Grade, and Size Out Damage with Size Out C-Grade.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="setDefectChartPreset('families')" class="bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-semibold">All families</button>
+                            <button type="button" onclick="setDefectChartPreset('damages')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl text-xs font-semibold">Damages only</button>
+                            <button type="button" onclick="setDefectChartPreset('cgrade')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl text-xs font-semibold">C-grade only</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div class="border border-violet-200 bg-violet-50/40 rounded-2xl p-3 space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-violet-900"><input type="checkbox" data-defect-group="Diagonal" checked onchange="toggleDefectGroup(this)" class="rounded"> Diagonal</label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pl-1"><input type="checkbox" data-defect-series="diag" data-defect-series-group="Diagonal" checked onchange="onDefectSeriesToggle()" class="rounded"> Diagonal Damage</label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pl-1"><input type="checkbox" data-defect-series="diagC" data-defect-series-group="Diagonal" checked onchange="onDefectSeriesToggle()" class="rounded"> Diagonal C-Grade</label>
+                        </div>
+                        <div class="border border-sky-200 bg-sky-50/40 rounded-2xl p-3 space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-sky-900"><input type="checkbox" data-defect-group="Size Out" checked onchange="toggleDefectGroup(this)" class="rounded"> Size Out</label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pl-1"><input type="checkbox" data-defect-series="size" data-defect-series-group="Size Out" checked onchange="onDefectSeriesToggle()" class="rounded"> Size Out Damage</label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pl-1"><input type="checkbox" data-defect-series="sizeC" data-defect-series-group="Size Out" checked onchange="onDefectSeriesToggle()" class="rounded"> Size Out C-Grade</label>
+                        </div>
+                        <div class="border border-rose-200 bg-rose-50/40 rounded-2xl p-3 space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-rose-900"><input type="checkbox" data-defect-group="Sorting" checked onchange="toggleDefectGroup(this)" class="rounded"> Sorting</label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pl-1"><input type="checkbox" data-defect-series="sort" data-defect-series-group="Sorting" checked onchange="onDefectSeriesToggle()" class="rounded"> Sorting Damage</label>
+                        </div>
+                        <div class="border border-orange-200 bg-orange-50/40 rounded-2xl p-3 space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-orange-900"><input type="checkbox" data-defect-group="Squaring" checked onchange="toggleDefectGroup(this)" class="rounded"> Squaring</label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pl-1"><input type="checkbox" data-defect-series="sq" data-defect-series-group="Squaring" checked onchange="onDefectSeriesToggle()" class="rounded"> Squaring Damage</label>
+                        </div>
+                        <div class="border border-teal-200 bg-teal-50/40 rounded-2xl p-3 space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-teal-900"><input type="checkbox" data-defect-group="Before" checked onchange="toggleDefectGroup(this)" class="rounded"> Before polishing</label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pl-1"><input type="checkbox" data-defect-series="before" data-defect-series-group="Before" checked onchange="onDefectSeriesToggle()" class="rounded"> Before polishing Damage</label>
+                        </div>
+                        <div class="border border-fuchsia-200 bg-fuchsia-50/40 rounded-2xl p-3 space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-fuchsia-900"><input type="checkbox" data-defect-group="Polishing" checked onchange="toggleDefectGroup(this)" class="rounded"> Polishing</label>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pl-1"><input type="checkbox" data-defect-series="polish" data-defect-series-group="Polishing" checked onchange="onDefectSeriesToggle()" class="rounded"> Polishing Damage</label>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <select id="defectChartMeasure" onchange="onDefectChartOption()" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="pct">Graph as percentage</option>
+                            <option value="area">Graph as area (m²)</option>
+                        </select>
+                        <select id="defectChartLayout" onchange="onDefectChartOption()" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="stack">Stack each family</option>
+                            <option value="group">Show bars side by side</option>
+                        </select>
+                    </div>
+                </div>
+
                 <!-- Defect Percentage Charts -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
@@ -1050,6 +1102,12 @@
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % by Department (Sorting 05–07)</h4>
                         <div class="relative h-72"><div id="defectByDeptPctChart" class="h-full w-full"></div></div>
                     </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-3xl shadow-sm">
+                    <h4 class="font-bold text-slate-900 mb-1 text-sm uppercase tracking-wider">Selected mix</h4>
+                    <p id="defectMixCaption" class="text-xs text-slate-500 mb-4">Area share of the families you ticked.</p>
+                    <div class="relative h-72 max-w-xl mx-auto"><div id="defectMixChart" class="h-full w-full"></div></div>
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
@@ -1629,6 +1687,19 @@
         let defectByTilePctChartInst = null;
         let defectByDeptPctChartInst = null;
         let defectTrendPctChartInst = null;
+        let defectMixChartInst = null;
+
+        const DEFECT_CHART_KEY = "lankatiles_defect_chart_v1";
+        const DEFECT_SERIES = [
+            { id: "diag", group: "Diagonal", label: "Diagonal Damage", color: "#8b5cf6", pct: "diagPct", area: "diagSqM", totalArea: "totalDiagSqM" },
+            { id: "diagC", group: "Diagonal", label: "Diagonal C-Grade", color: "#65a30d", pct: "diagCPct", area: "diagCSqM", totalArea: "totalDiagCSqM" },
+            { id: "size", group: "Size Out", label: "Size Out Damage", color: "#0ea5e9", pct: "sizeOutPct", area: "sizeOutSqM", totalArea: "totalSizeOutSqM" },
+            { id: "sizeC", group: "Size Out", label: "Size Out C-Grade", color: "#0891b2", pct: "sizeOutCPct", area: "sizeOutCSqM", totalArea: "totalSizeOutCSqM" },
+            { id: "sort", group: "Sorting", label: "Sorting Damage", color: "#f43f5e", pct: "sortingPct", area: "sortingSqM", totalArea: "totalSortingSqM" },
+            { id: "sq", group: "Squaring", label: "Squaring Damage", color: "#f97316", pct: "squaringPct", area: "squaringSqM", totalArea: "totalSquaringSqM" },
+            { id: "before", group: "Before", label: "Before polishing Damage", color: "#14b8a6", pct: "beforePct", area: "beforeSqM", totalArea: "totalBeforeSqM" },
+            { id: "polish", group: "Polishing", label: "Polishing Damage", color: "#d946ef", pct: "polishingPct", area: "polishingSqM", totalArea: "totalPolishingSqM" }
+        ];
 
         function cloneSeedData() {
             return {
@@ -2798,30 +2869,30 @@
             if (!periodSel) return;
 
             const val = periodSel.value;
-            const today = new Date();
+            const today = getTodayDateStr();
             if (val === "daily") {
-                const start = new Date(today.getTime() - 1 * 86400000);
-                if (fromInp) fromInp.value = toISODate(start);
-                if (toInp) toInp.value = toISODate(today);
+                if (fromInp) fromInp.value = "";
+                if (toInp) toInp.value = "";
             } else if (val === "weekly") {
-                const start = new Date(today.getTime() - 7 * 86400000);
-                if (fromInp) fromInp.value = toISODate(start);
-                if (toInp) toInp.value = toISODate(today);
+                const start = addDaysISO(today, -7);
+                if (fromInp) fromInp.value = start;
+                if (toInp) toInp.value = today;
             } else if (val === "monthly") {
-                const start = new Date(today.getTime() - 30 * 86400000);
-                if (fromInp) fromInp.value = toISODate(start);
-                if (toInp) toInp.value = toISODate(today);
+                const start = addDaysISO(today, -30);
+                if (fromInp) fromInp.value = start;
+                if (toInp) toInp.value = today;
             } else if (val === "all") {
                 if (fromInp) fromInp.value = "";
                 if (toInp) toInp.value = "";
             }
 
             triggerScopeRender(scope);
+            if (val === "daily") periodSel.value = "daily";
         }
 
         function syncCustomPeriodSelect(scope) {
             const { periodSel, fromInp, toInp } = getScopeElements(scope);
-            if (!periodSel) return;
+            if (!periodSel || periodSel.value === "daily") return;
             if ((fromInp && fromInp.value) || (toInp && toInp.value)) {
                 periodSel.value = "custom";
             }
@@ -2835,22 +2906,56 @@
             triggerScopeRender(scope);
         }
 
-        function matchesDateAndPeriod(dateStr, periodVal, fromDateStr, toDateStr) {
-            const normDate = normalizeDateValue(dateStr);
+        function addDaysISO(iso, days) {
+            const base = new Date(String(iso).slice(0, 10) + "T12:00:00");
+            base.setDate(base.getDate() + days);
+            return toISODate(base);
+        }
+
+        function lastProductionDayParts(todayISO) {
+            const today = todayISO || getTodayDateStr();
+            return {
+                morningEvening: addDaysISO(today, -1),
+                night: addDaysISO(today, -2)
+            };
+        }
+
+        function matchesLastProductionDay(dateStr, shiftName, todayISO) {
+            const date = normalizeDateValue(dateStr);
+            const shift = normalizeShiftName(shiftName);
+            const parts = lastProductionDayParts(todayISO);
+            if (date === parts.morningEvening && (shift === "Morning" || shift === "Evening")) return true;
+            if (date === parts.night && shift === "Night") return true;
+            return false;
+        }
+
+        function matchesProductionDateRange(dateStr, shiftName, fromDateStr, toDateStr) {
+            const date = normalizeDateValue(dateStr);
+            const from = normalizeDateValue(fromDateStr);
+            const to = normalizeDateValue(toDateStr);
+            if (!from && !to) return true;
+            if (!date) return false;
+            const shift = normalizeShiftName(shiftName);
+            const effective = shift === "Night" ? addDaysISO(date, 1) : date;
+            if (from && effective < from) return false;
+            if (to && effective > to) return false;
+            return true;
+        }
+
+        function matchesDateAndPeriod(dateStr, periodVal, fromDateStr, toDateStr, shiftName) {
+            if (periodVal === "daily") return matchesLastProductionDay(dateStr, shiftName);
             const normFrom = normalizeDateValue(fromDateStr);
             const normTo = normalizeDateValue(toDateStr);
+            if (normFrom || normTo) return matchesProductionDateRange(dateStr, shiftName, normFrom, normTo);
 
-            if (normFrom && (!normDate || normDate < normFrom)) return false;
-            if (normTo && (!normDate || normDate > normTo)) return false;
-
-            if (!normFrom && !normTo && periodVal && periodVal !== "all" && periodVal !== "custom") {
+            if (periodVal && periodVal !== "all" && periodVal !== "custom") {
+                const normDate = normalizeDateValue(dateStr);
                 if (!normDate) return false;
-                const pDate = new Date(normDate + "T00:00:00");
+                const pDate = new Date(normDate + "T12:00:00");
                 if (isNaN(pDate.getTime())) return false;
                 const now = new Date();
                 now.setHours(23, 59, 59, 999);
                 const diffDays = (now - pDate) / (1000 * 60 * 60 * 24);
-                if (periodVal === "daily" && diffDays > 1.5) return false;
                 if (periodVal === "weekly" && diffDays > 7.5) return false;
                 if (periodVal === "monthly" && diffDays > 31) return false;
             }
@@ -3018,7 +3123,7 @@
             return (appData.productions || []).filter(p => {
                 if (deptFilter !== "all" && normalizeDeptName(p.Department) !== normalizeDeptName(deptFilter)) return false;
                 if (shiftFilter !== "all" && normalizeShiftName(p.Shift) !== normalizeShiftName(shiftFilter)) return false;
-                return matchesDateAndPeriod(p.Date, periodFilter, fromDate, toDate);
+                return matchesDateAndPeriod(p.Date, periodFilter, fromDate, toDate, p.Shift);
             });
         }
 
@@ -3175,7 +3280,9 @@
             });
 
             // Update Selected Tile Type Period Summary Card
-            const periodDesc = (fromDate || toDate)
+            const periodDesc = periodFilter === "daily"
+                ? "Last Day"
+                : (fromDate || toDate)
                 ? `${fromDate || "Start"} → ${toDate || "Today"}`
                 : periodFilter === "all" ? "All Time" : periodFilter.toUpperCase();
             const deptDesc = deptFilter === "all" ? "All Departments" : deptFilter;
@@ -3403,7 +3510,7 @@
             return (appData.productions || []).filter(p => {
                 if (deptFilter !== "all" && normalizeDeptName(p.Department) !== normalizeDeptName(deptFilter)) return false;
                 if (shiftFilter !== "all" && normalizeShiftName(p.Shift) !== normalizeShiftName(shiftFilter)) return false;
-                return matchesDateAndPeriod(p.Date, periodFilter, fromDate, toDate);
+                return matchesDateAndPeriod(p.Date, periodFilter, fromDate, toDate, p.Shift);
             });
         }
 
@@ -3577,7 +3684,7 @@
             const periodFilter = document.getElementById("filterPeriodStop").value;
             const shiftFilter = document.getElementById("filterShiftStop").value;
             document.getElementById("mtbfScopeSubtitle").innerText =
-                `Dept: ${deptFilter === "all" ? "All Departments" : deptFilter} • Period: ${periodFilter} • Shift: ${shiftFilter} • ${filteredProds.length} shift(s) (${shiftHours}h/shift)`;
+                `Dept: ${deptFilter === "all" ? "All Departments" : deptFilter} • Period: ${periodFilter === "daily" ? "Last Day" : periodFilter} • Shift: ${shiftFilter} • ${filteredProds.length} shift(s) (${shiftHours}h/shift)`;
 
             document.getElementById("machineReliabilityTableBody").innerHTML = machineRows.map(m => {
                 const availColor = m.availabilityPct >= 95 ? "text-emerald-700 bg-emerald-50" :
@@ -4511,7 +4618,7 @@
             const filteredProds = (appData.productions || []).filter(p => {
                 if (deptFilter !== "all" && normalizeDeptName(p.Department) !== normalizeDeptName(deptFilter)) return false;
                 if (shiftFilter !== "all" && normalizeShiftName(p.Shift) !== normalizeShiftName(shiftFilter)) return false;
-                return matchesDateAndPeriod(p.Date, periodFilter, fromDate, toDate);
+                return matchesDateAndPeriod(p.Date, periodFilter, fromDate, toDate, p.Shift);
             });
 
             const prodById = {};
@@ -4644,7 +4751,15 @@
                         polishingPct: Number(row.polishingPct.toFixed(2)),
                         beforePct: Number(row.beforePct.toFixed(2)),
                         diagCPct: Number(row.diagCPct.toFixed(2)),
-                        sizeOutCPct: Number(row.sizeOutCPct.toFixed(2))
+                        sizeOutCPct: Number(row.sizeOutCPct.toFixed(2)),
+                        diagSqM: Number(row.diagSqM.toFixed(2)),
+                        sizeOutSqM: Number(row.sizeOutSqM.toFixed(2)),
+                        sortingSqM: Number(row.sortingSqM.toFixed(2)),
+                        squaringSqM: Number(row.squaringSqM.toFixed(2)),
+                        polishingSqM: Number(row.polishingSqM.toFixed(2)),
+                        beforeSqM: Number(row.beforeSqM.toFixed(2)),
+                        diagCSqM: Number(row.diagCSqM.toFixed(2)),
+                        sizeOutCSqM: Number(row.sizeOutCSqM.toFixed(2))
                     };
                 })
             };
@@ -4655,7 +4770,9 @@
             const summary = computeDefectDamageSummary();
             const basisLabel = summary.basis === "total_damage" ? "of Total Damages" : "of Sorted Area";
 
-            const periodDesc = (summary.fromDate || summary.toDate)
+            const periodDesc = summary.periodFilter === "daily"
+                ? "Last Day"
+                : (summary.fromDate || summary.toDate)
                 ? `${summary.fromDate || "Start"} → ${summary.toDate || "Today"}`
                 : summary.periodFilter === "all" ? "All Time" : summary.periodFilter.toUpperCase();
             const deptDesc = summary.deptFilter === "all" ? "All Departments" : summary.deptFilter;
@@ -4734,8 +4851,120 @@
             renderDefectCharts(summary);
         }
 
+        function readDefectChartPrefs() {
+            const fallback = { ids: DEFECT_SERIES.map(s => s.id), measure: "pct", layout: "stack" };
+            try {
+                const saved = JSON.parse(localStorage.getItem(DEFECT_CHART_KEY) || "null");
+                if (!saved || !Array.isArray(saved.ids)) return fallback;
+                const ids = saved.ids.filter(id => DEFECT_SERIES.some(s => s.id === id));
+                return {
+                    ids,
+                    measure: saved.measure === "area" ? "area" : "pct",
+                    layout: saved.layout === "group" ? "group" : "stack"
+                };
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function currentDefectChartPrefs() {
+            const boxes = document.querySelectorAll("[data-defect-series]");
+            if (!boxes.length) return readDefectChartPrefs();
+            return {
+                ids: [...boxes].filter(box => box.checked).map(box => box.dataset.defectSeries),
+                measure: document.getElementById("defectChartMeasure")?.value === "area" ? "area" : "pct",
+                layout: document.getElementById("defectChartLayout")?.value === "group" ? "group" : "stack"
+            };
+        }
+
+        function saveDefectChartPrefs() {
+            try { localStorage.setItem(DEFECT_CHART_KEY, JSON.stringify(currentDefectChartPrefs())); } catch (e) {}
+        }
+
+        function syncDefectGroupChecks() {
+            document.querySelectorAll("[data-defect-group]").forEach(groupEl => {
+                const kids = [...document.querySelectorAll(`[data-defect-series-group="${groupEl.dataset.defectGroup}"]`)];
+                const on = kids.filter(kid => kid.checked).length;
+                groupEl.checked = kids.length > 0 && on === kids.length;
+                groupEl.indeterminate = on > 0 && on < kids.length;
+            });
+        }
+
+        function applyDefectChartPrefsToForm() {
+            if (!document.querySelector("[data-defect-series]")) return;
+            const prefs = readDefectChartPrefs();
+            document.querySelectorAll("[data-defect-series]").forEach(box => {
+                box.checked = prefs.ids.includes(box.dataset.defectSeries);
+            });
+            const measure = document.getElementById("defectChartMeasure");
+            const layout = document.getElementById("defectChartLayout");
+            if (measure) measure.value = prefs.measure;
+            if (layout) layout.value = prefs.layout;
+            syncDefectGroupChecks();
+        }
+
+        function onDefectSeriesToggle() {
+            syncDefectGroupChecks();
+            saveDefectChartPrefs();
+            renderDefectDamageAnalytics();
+        }
+
+        function toggleDefectGroup(input) {
+            document.querySelectorAll(`[data-defect-series-group="${input.dataset.defectGroup}"]`).forEach(box => {
+                box.checked = input.checked;
+            });
+            input.indeterminate = false;
+            saveDefectChartPrefs();
+            renderDefectDamageAnalytics();
+        }
+
+        function onDefectChartOption() {
+            saveDefectChartPrefs();
+            renderDefectDamageAnalytics();
+        }
+
+        function setDefectChartPreset(name) {
+            const map = {
+                families: ["diag", "diagC", "size", "sizeC", "sort", "sq", "before", "polish"],
+                damages: ["diag", "size", "sort", "sq", "before", "polish"],
+                cgrade: ["diagC", "sizeC"]
+            };
+            const ids = map[name] || map.families;
+            document.querySelectorAll("[data-defect-series]").forEach(box => {
+                box.checked = ids.includes(box.dataset.defectSeries);
+            });
+            const layout = document.getElementById("defectChartLayout");
+            if (layout) layout.value = name === "families" ? "stack" : layout.value;
+            syncDefectGroupChecks();
+            saveDefectChartPrefs();
+            renderDefectDamageAnalytics();
+        }
+
         function renderDefectCharts(summary) {
-            const tileLabels = summary.tileRows.map(r => r.tileType);
+            const prefs = currentDefectChartPrefs();
+            const selected = DEFECT_SERIES.filter(series => prefs.ids.includes(series.id));
+            const valueKey = prefs.measure === "area" ? "area" : "pct";
+            const hint = document.getElementById("defectChartHint");
+            if (hint) {
+                hint.innerText = selected.length
+                    ? `Showing ${selected.map(series => series.label).join(", ")} as ${prefs.measure === "area" ? "area" : "percentage"}${prefs.layout === "stack" ? ". Each family is stacked." : "."}`
+                    : "Tick a family to draw it on the graphs.";
+            }
+
+            const valuesFor = (rows) => selected.map(series => ({
+                label: series.label + (prefs.measure === "area" ? " m²" : " %"),
+                data: rows.length ? rows.map(row => Number((row[series[valueKey]] || 0).toFixed(2))) : [0],
+                backgroundColor: series.color,
+                borderColor: series.color,
+                borderRadius: 6,
+                stack: prefs.layout === "stack" ? series.group : series.id,
+                tension: 0.35
+            }));
+
+            const yScale = { beginAtZero: true, stacked: prefs.layout === "stack", title: { display: true, text: prefs.measure === "area" ? "Area m²" : "Percent" } };
+            const xScale = { stacked: prefs.layout === "stack" };
+
+            const tileLabels = summary.tileRows.map(row => row.tileType);
             const ctxTile = chartContext("defectByTilePctChart");
             defectByTilePctChartInst = safeDestroyChart(defectByTilePctChartInst);
             if (ctxTile) {
@@ -4743,45 +4972,26 @@
                     type: "bar",
                     data: {
                         labels: tileLabels.length > 0 ? tileLabels : ["No Tiles"],
-                        datasets: [
-                            { label: "Diagonal %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.diagPct.toFixed(2))) : [0], backgroundColor: "#8b5cf6", borderRadius: 6 },
-                            { label: "Size Out %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.sizeOutPct.toFixed(2))) : [0], backgroundColor: "#0ea5e9", borderRadius: 6 },
-                            { label: "Sorting Dmg %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.sortingPct.toFixed(2))) : [0], backgroundColor: "#f43f5e", borderRadius: 6 },
-                            { label: "Squaring %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.squaringPct.toFixed(2))) : [0], backgroundColor: "#f97316", borderRadius: 6 },
-                            { label: "Before %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.beforePct.toFixed(2))) : [0], backgroundColor: "#14b8a6", borderRadius: 6 },
-                            { label: "Polishing %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.polishingPct.toFixed(2))) : [0], backgroundColor: "#d946ef", borderRadius: 6 },
-                            { label: "Diagonal C-Grade %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.diagCPct.toFixed(2))) : [0], backgroundColor: "#65a30d", borderRadius: 6 },
-                            { label: "Size Out C-Grade %", data: tileLabels.length > 0 ? summary.tileRows.map(r => Number(r.sizeOutCPct.toFixed(2))) : [0], backgroundColor: "#0891b2", borderRadius: 6 }
-                        ]
+                        datasets: valuesFor(summary.tileRows)
                     },
-                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                    options: { responsive: true, maintainAspectRatio: false, scales: { x: xScale, y: yScale } }
                 });
             }
 
-            const deptLabels = summary.deptRows.map(r => r.department);
             const ctxDept = chartContext("defectByDeptPctChart");
             defectByDeptPctChartInst = safeDestroyChart(defectByDeptPctChartInst);
             if (ctxDept) {
                 defectByDeptPctChartInst = new Chart(ctxDept, {
                     type: "bar",
                     data: {
-                        labels: deptLabels,
-                        datasets: [
-                            { label: "Diagonal %", data: summary.deptRows.map(r => Number(r.diagPct.toFixed(2))), backgroundColor: "#8b5cf6", borderRadius: 6 },
-                            { label: "Size Out %", data: summary.deptRows.map(r => Number(r.sizeOutPct.toFixed(2))), backgroundColor: "#0ea5e9", borderRadius: 6 },
-                            { label: "Sorting Dmg %", data: summary.deptRows.map(r => Number(r.sortingPct.toFixed(2))), backgroundColor: "#f43f5e", borderRadius: 6 },
-                            { label: "Squaring %", data: summary.deptRows.map(r => Number(r.squaringPct.toFixed(2))), backgroundColor: "#f97316", borderRadius: 6 },
-                            { label: "Polishing %", data: summary.deptRows.map(r => Number(r.polishingPct.toFixed(2))), backgroundColor: "#d946ef", borderRadius: 6 },
-                            { label: "Diagonal C-Grade %", data: summary.deptRows.map(r => Number(r.diagCPct.toFixed(2))), backgroundColor: "#65a30d", borderRadius: 6 },
-                            { label: "Size Out C-Grade %", data: summary.deptRows.map(r => Number(r.sizeOutCPct.toFixed(2))), backgroundColor: "#0891b2", borderRadius: 6 }
-                        ]
+                        labels: summary.deptRows.map(row => row.department),
+                        datasets: valuesFor(summary.deptRows)
                     },
-                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                    options: { responsive: true, maintainAspectRatio: false, scales: { x: xScale, y: yScale } }
                 });
             }
 
-            const sLabels = summary.shiftSeries.map(s => s.label);
-            const seriesOrZero = (key) => sLabels.length > 0 ? summary.shiftSeries.map(s => s[key]) : [0];
+            const sLabels = summary.shiftSeries.map(row => row.label);
             const ctxTrend = chartContext("defectTrendPctChart");
             defectTrendPctChartInst = safeDestroyChart(defectTrendPctChartInst);
             if (ctxTrend) {
@@ -4789,17 +4999,37 @@
                     type: "line",
                     data: {
                         labels: sLabels.length > 0 ? sLabels : ["No Shifts"],
-                        datasets: [
-                            { label: "Diagonal %", data: seriesOrZero("diagPct"), borderColor: "#8b5cf6", tension: 0.35 },
-                            { label: "Size Out %", data: seriesOrZero("sizeOutPct"), borderColor: "#0ea5e9", tension: 0.35 },
-                            { label: "Sorting Dmg %", data: seriesOrZero("sortingPct"), borderColor: "#f43f5e", tension: 0.35 },
-                            { label: "Squaring %", data: seriesOrZero("squaringPct"), borderColor: "#f97316", tension: 0.35 },
-                            { label: "Polishing %", data: seriesOrZero("polishingPct"), borderColor: "#d946ef", tension: 0.35 },
-                            { label: "Diagonal C-Grade %", data: seriesOrZero("diagCPct"), borderColor: "#65a30d", tension: 0.35 },
-                            { label: "Size Out C-Grade %", data: seriesOrZero("sizeOutCPct"), borderColor: "#0891b2", tension: 0.35 }
-                        ]
+                        datasets: valuesFor(summary.shiftSeries).map(ds => ({ ...ds, fill: false }))
                     },
-                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: prefs.measure === "area" ? "Area m²" : "Percent" } } } }
+                });
+            }
+
+            const mixValues = selected.map(series => Number((summary[series.totalArea] || 0).toFixed(2)));
+            const mixCaption = document.getElementById("defectMixCaption");
+            const mixTotal = mixValues.reduce((sum, value) => sum + value, 0);
+            if (mixCaption) {
+                mixCaption.innerText = mixTotal > 0
+                    ? `Area share of the ticked series: ${mixTotal.toFixed(2)} m².`
+                    : "No area yet for the ticked series.";
+            }
+            const ctxMix = chartContext("defectMixChart");
+            defectMixChartInst = safeDestroyChart(defectMixChartInst);
+            if (ctxMix) {
+                defectMixChartInst = new Chart(ctxMix, {
+                    type: "doughnut",
+                    data: {
+                        labels: selected.length ? selected.map(series => series.label) : ["Nothing selected"],
+                        datasets: [{
+                            data: selected.length && mixTotal > 0 ? mixValues : [1],
+                            backgroundColor: selected.length && mixTotal > 0 ? selected.map(series => series.color) : ["#e2e8f0"]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (item) => ` ${item.label}: ${mixTotal > 0 ? item.raw.toFixed(2) + " m²" : "0 m²"}` } } }
+                    }
                 });
             }
         }
@@ -5054,6 +5284,7 @@
             const bootRoot = document.getElementById("authScreen");
             if (!bootRoot || bootRoot.dataset.booted === "1") return;
             bootRoot.dataset.booted = "1";
+            applyDefectChartPrefsToForm();
             setupPWA();
             loadPersistedState();
 
