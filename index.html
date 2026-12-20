@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="LankaTiles">
     <title>LankaTiles PLC - Sorting Department Intelligence</title>
     <link rel="icon" href="https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png">
     <link rel="apple-touch-icon" href="https://s3-symbol-logo.tradingview.com/lanka-tiles--600.png">
@@ -115,9 +113,22 @@
             width: 100%;
             text-align: left;
         }
+        .chart-scroll {
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            width: 100%;
+        }
+        .chart-scroll > div {
+            height: 340px;
+            min-width: 100%;
+        }
         @media (max-width: 767px) {
             #appDashboard {
                 padding-bottom: 5.5rem;
+            }
+            .chart-scroll > div {
+                height: 460px;
             }
         }
 
@@ -496,10 +507,19 @@
 
             <!-- Desktop / Tablet Navigation Tabs -->
             <div class="hidden md:flex flex-wrap gap-2 border-b border-slate-200 pb-3 sticky top-16 bg-slate-50/95 backdrop-blur z-40 pt-2" id="tabNavButtons">
-                <button type="button" data-tab="production" onclick="switchTab('production', this)" class="tab-btn px-4 py-2.5 rounded-xl font-medium text-sm bg-emerald-600 text-white shadow-md transition dynamic-bg">
+                <button type="button" data-tab="dashboard" id="btnTabDashboard" onclick="switchTab('dashboard', this)" class="tab-btn px-4 py-2.5 rounded-xl font-medium text-sm bg-white text-slate-600 hover:bg-slate-100 transition shadow-sm">
+                    Dashboard
+                </button>
+                <button type="button" data-tab="production" id="btnTabProduction" onclick="switchTab('production', this)" class="tab-btn px-4 py-2.5 rounded-xl font-medium text-sm bg-emerald-600 text-white shadow-md transition dynamic-bg">
                     Production Analysis
                 </button>
-                <button type="button" data-tab="stoppages" onclick="switchTab('stoppages', this)" class="tab-btn px-4 py-2.5 rounded-xl font-medium text-sm bg-white text-slate-600 hover:bg-slate-100 transition shadow-sm">
+                <button type="button" data-tab="barcode" id="btnTabBarcode" onclick="switchTab('barcode', this)" class="tab-btn px-4 py-2.5 rounded-xl font-medium text-sm bg-white text-slate-600 hover:bg-slate-100 transition shadow-sm">
+                    Barcode Production
+                </button>
+                <button type="button" data-tab="pallet" id="btnTabPallet" onclick="switchTab('pallet', this)" class="tab-btn px-4 py-2.5 rounded-xl font-medium text-sm bg-white text-slate-600 hover:bg-slate-100 transition shadow-sm">
+                    Pallet Register
+                </button>
+                <button type="button" data-tab="stoppages" id="btnTabStoppages" onclick="switchTab('stoppages', this)" class="tab-btn px-4 py-2.5 rounded-xl font-medium text-sm bg-white text-slate-600 hover:bg-slate-100 transition shadow-sm">
                     Stoppages & Reliability
                 </button>
                 <button type="button" data-tab="supervisors" id="btnTabSupervisors" onclick="switchTab('supervisors', this)" class="tab-btn px-4 py-2.5 rounded-xl font-medium text-sm bg-white text-slate-600 hover:bg-slate-100 transition shadow-sm">
@@ -516,6 +536,197 @@
                 </button>
             </div>
 
+            <div id="tabContent-dashboard" class="tab-content space-y-6 hidden">
+                <div class="glass-card p-5 rounded-3xl shadow-sm space-y-4">
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-slate-900">Dashboard</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                        <select id="filterDeptDash" onchange="renderDashboard()" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="all">All Departments</option>
+                            <option value="Sorting 05">Sorting 05</option>
+                            <option value="Sorting 06">Sorting 06</option>
+                            <option value="Sorting 07">Sorting 07</option>
+                        </select>
+                        <select id="filterTileDash" onchange="renderDashboard()" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="all">All Tile Types</option>
+                        </select>
+                        <select id="filterShiftDash" onchange="renderDashboard()" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="all">All Shifts</option>
+                            <option value="Morning">Morning Shift</option>
+                            <option value="Evening">Evening Shift</option>
+                            <option value="Night">Night Shift</option>
+                        </select>
+                        <select id="filterPeriodDash" onchange="handlePeriodPresetChange('dash')" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="all">All Time</option>
+                            <option value="daily">Last Day</option>
+                            <option value="weekly">Last 7 Days</option>
+                            <option value="monthly">Last 30 Days</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                        <input type="date" id="filterDateFromDash" onchange="syncCustomPeriodSelect('dash'); renderDashboard();" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium" title="From Date">
+                        <input type="date" id="filterDateToDash" onchange="syncCustomPeriodSelect('dash'); renderDashboard();" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium" title="To Date">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="glass-card p-4 rounded-3xl border-l-4 border-emerald-500"><span class="text-[11px] font-semibold text-slate-500 uppercase">Saleable</span><p id="dashSaleable" class="text-xl font-extrabold text-emerald-600 mt-1">0.00 m²</p><span id="dashSaleableYield" class="text-[11px] text-slate-500">Yield 0.00%</span></div>
+                    <div class="glass-card p-4 rounded-3xl border-l-4 border-amber-500"><span class="text-[11px] font-semibold text-slate-500 uppercase">C Grade</span><p id="dashCGrade" class="text-xl font-extrabold text-amber-600 mt-1">0.00 m²</p><span id="dashCGradePct" class="text-[11px] text-slate-500">0.00%</span></div>
+                    <div class="glass-card p-4 rounded-3xl border-l-4 border-rose-500"><span class="text-[11px] font-semibold text-slate-500 uppercase">Damage</span><p id="dashDamage" class="text-xl font-extrabold text-rose-600 mt-1">0.00 m²</p><span id="dashDamagePct" class="text-[11px] text-slate-500">0.00%</span></div>
+                    <div class="glass-card p-4 rounded-3xl border-l-4 border-violet-500"><span class="text-[11px] font-semibold text-slate-500 uppercase">Cut Damage</span><p id="dashCut" class="text-xl font-extrabold text-violet-600 mt-1">0.00 m²</p><span id="dashCutPct" class="text-[11px] text-slate-500">0.00%</span></div>
+                    <div class="glass-card p-4 rounded-3xl border-l-4 border-sky-500"><span class="text-[11px] font-semibold text-slate-500 uppercase">Crush Damage</span><p id="dashCrush" class="text-xl font-extrabold text-sky-600 mt-1">0.00 m²</p><span id="dashCrushPct" class="text-[11px] text-slate-500">0.00%</span></div>
+                </div>
+                <div class="glass-card p-5 rounded-3xl border-l-4 border-slate-800">
+                    <span class="text-[11px] font-semibold text-slate-500 uppercase">Actual total sorted</span>
+                    <p id="dashActualSorted" class="text-2xl font-extrabold text-slate-900 mt-1">0.00 m²</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-card p-6 rounded-3xl"><h4 class="font-bold text-slate-900 mb-4 text-sm uppercase">Barcode production by day</h4><div class="chart-scroll"><div id="dashBarcodeDayChart" class=""></div></div></div>
+                    <div class="glass-card p-6 rounded-3xl"><h4 class="font-bold text-slate-900 mb-4 text-sm uppercase">Actual sorted by day</h4><div class="chart-scroll"><div id="dashActualDayChart" class=""></div></div></div>
+                </div>
+                <div class="glass-card p-5 rounded-3xl space-y-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Plant availability and efficiency</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="rounded-2xl bg-emerald-50 p-4"><span class="text-[11px] font-semibold text-emerald-800 uppercase">Plant availability</span><p id="dashAvail" class="text-3xl font-extrabold text-emerald-700 mt-1">0.0%</p></div>
+                        <div class="rounded-2xl bg-indigo-50 p-4"><span class="text-[11px] font-semibold text-indigo-800 uppercase">Plant efficiency</span><p id="dashEff" class="text-3xl font-extrabold text-indigo-700 mt-1">0.0%</p></div>
+                    </div>
+                    <div class="chart-scroll"><div id="dashPlantDayChart"></div></div>
+                </div>
+                <div class="glass-card p-5 rounded-3xl space-y-4">
+                    <button type="button" onclick="toggleDashTypeSummary()" class="w-full flex items-center justify-between gap-3 text-left">
+                        <span>
+                            <span class="block text-lg font-bold text-slate-900">Type-wise barcode production and yield</span>
+                        </span>
+                        <span id="dashTypeToggleLabel" class="shrink-0 px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Show</span>
+                    </button>
+                    <div id="dashTypeSummary" class="hidden overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm min-w-[760px]">
+                            <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                                <tr>
+                                    <th class="p-3">Tile Type</th>
+                                    <th class="p-3">Saleable pcs</th>
+                                    <th class="p-3">Yield %</th>
+                                    <th class="p-3">C Grade pcs</th>
+                                    <th class="p-3">C Grade %</th>
+                                    <th class="p-3">Damage pcs</th>
+                                    <th class="p-3">Damage %</th>
+                                    <th class="p-3">Cut pcs</th>
+                                    <th class="p-3">Cut %</th>
+                                    <th class="p-3">Crush pcs</th>
+                                    <th class="p-3">Crush %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashTypeBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tabContent-barcode" class="tab-content space-y-6 hidden">
+                <div class="glass-card p-5 rounded-3xl shadow-sm space-y-4">
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-slate-900">Barcode Production</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <select id="filterDeptBarcode" onchange="renderBarcodeProduction()" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="all">All Departments</option>
+                            <option value="Sorting 05">Sorting 05</option>
+                            <option value="Sorting 06">Sorting 06</option>
+                            <option value="Sorting 07">Sorting 07</option>
+                        </select>
+                        <select id="filterTileBarcode" onchange="renderBarcodeProduction()" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="all">All Tile Types</option>
+                        </select>
+                        <select id="filterPeriodBarcode" onchange="handlePeriodPresetChange('barcode')" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium">
+                            <option value="all">All Time</option>
+                            <option value="daily">Last Day</option>
+                            <option value="weekly">Last 7 Days</option>
+                            <option value="monthly">Last 30 Days</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                        <input type="date" id="filterDateFromBarcode" onchange="syncCustomPeriodSelect('barcode'); renderBarcodeProduction();" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium" title="From Date">
+                        <input type="date" id="filterDateToBarcode" onchange="syncCustomPeriodSelect('barcode'); renderBarcodeProduction();" class="p-2.5 border rounded-xl text-xs sm:text-sm bg-white font-medium" title="To Date">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="glass-card p-4 rounded-3xl"><span class="text-[11px] uppercase text-slate-500 font-semibold">Saleable</span><p id="bcSaleable" class="text-xl font-extrabold text-emerald-600 mt-1">0</p></div>
+                    <div class="glass-card p-4 rounded-3xl"><span class="text-[11px] uppercase text-slate-500 font-semibold">C Grade</span><p id="bcCGrade" class="text-xl font-extrabold text-amber-600 mt-1">0</p></div>
+                    <div class="glass-card p-4 rounded-3xl"><span class="text-[11px] uppercase text-slate-500 font-semibold">Damage</span><p id="bcDamage" class="text-xl font-extrabold text-rose-600 mt-1">0</p></div>
+                    <div class="glass-card p-4 rounded-3xl"><span class="text-[11px] uppercase text-slate-500 font-semibold">Cut Damage</span><p id="bcCut" class="text-xl font-extrabold text-violet-600 mt-1">0</p></div>
+                    <div class="glass-card p-4 rounded-3xl"><span class="text-[11px] uppercase text-slate-500 font-semibold">Crush Damage</span><p id="bcCrush" class="text-xl font-extrabold text-sky-600 mt-1">0</p></div>
+                </div>
+                <div class="glass-card p-6 rounded-3xl">
+                    <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase">Barcode vs actual</h4>
+                    <div class="chart-scroll"><div id="barcodeCompareChart"></div></div>
+                </div>
+                <div class="glass-card p-6 rounded-3xl overflow-x-auto">
+                    <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase">Comparison by tile type (pcs)</h4>
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                            <tr>
+                                <th class="p-3">Tile Type</th>
+                                <th class="p-3">Barcode Saleable pcs</th>
+                                <th class="p-3">Actual Saleable pcs</th>
+                                <th class="p-3">Barcode C Grade pcs</th>
+                                <th class="p-3">Actual C Grade pcs</th>
+                                <th class="p-3">Barcode Damage Total pcs</th>
+                                <th class="p-3">Actual Damage pcs</th>
+                            </tr>
+                        </thead>
+                        <tbody id="barcodeCompareBody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tabContent-pallet" class="tab-content space-y-6 hidden">
+                <div class="glass-card p-5 sm:p-6 rounded-3xl shadow-sm space-y-5">
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-slate-900">Pallet Register</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <select id="palletDept" class="p-2.5 border rounded-xl text-sm bg-white font-medium">
+                            <option value="Sorting 05">Sorting 05</option>
+                            <option value="Sorting 06">Sorting 06</option>
+                            <option value="Sorting 07">Sorting 07</option>
+                        </select>
+                        <input type="date" id="palletDate" class="p-2.5 border rounded-xl text-sm bg-white font-medium">
+                        <div class="tile-search-wrap relative" id="palletTileWrap">
+                            <input id="palletTileSearch" type="text" placeholder="Search or select tile type" class="w-full p-2.5 border rounded-xl text-sm bg-white" oninput="filterPalletTiles(this)" onfocus="filterPalletTiles(this)" autocomplete="off">
+                            <div id="palletTileSuggest" class="tile-suggest hidden absolute z-30 left-0 right-0 mt-1 bg-white border rounded-xl shadow-lg max-h-56 overflow-auto"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div><label class="block text-xs font-semibold text-emerald-700 mb-1">Saleable</label><input id="palletSaleable" type="number" min="0" value="0" class="w-full p-2.5 border rounded-xl bg-white"></div>
+                        <div><label class="block text-xs font-semibold text-amber-700 mb-1">C Grade</label><input id="palletCGrade" type="number" min="0" value="0" class="w-full p-2.5 border rounded-xl bg-white"></div>
+                        <div><label class="block text-xs font-semibold text-rose-700 mb-1">Damage</label><input id="palletDamage" type="number" min="0" value="0" class="w-full p-2.5 border rounded-xl bg-white"></div>
+                        <div><label class="block text-xs font-semibold text-violet-700 mb-1">Cut Damage</label><input id="palletCut" type="number" min="0" value="0" class="w-full p-2.5 border rounded-xl bg-white"></div>
+                        <div><label class="block text-xs font-semibold text-sky-700 mb-1">Crush Damage</label><input id="palletCrush" type="number" min="0" value="0" class="w-full p-2.5 border rounded-xl bg-white"></div>
+                    </div>
+                    <button type="button" onclick="savePalletEntry()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 rounded-xl text-sm font-semibold">Save Pallet Entry</button>
+                </div>
+                <div class="glass-card p-6 rounded-3xl overflow-x-auto">
+                    <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase">Saved pallet entries</h4>
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                            <tr>
+                                <th class="p-3">Date</th>
+                                <th class="p-3">Department</th>
+                                <th class="p-3">Tile Type</th>
+                                <th class="p-3">Saleable</th>
+                                <th class="p-3">C Grade</th>
+                                <th class="p-3">Damage</th>
+                                <th class="p-3">Cut</th>
+                                <th class="p-3">Crush</th>
+                                <th class="p-3">By</th>
+                                <th class="p-3"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="palletRecentBody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- ========================================================= -->
             <!-- TAB 1: PRODUCTION & PLANT EFFICIENCY ANALYSIS             -->
             <!-- ========================================================= -->
@@ -525,7 +736,6 @@
                     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
                         <div>
                             <h3 class="text-lg sm:text-xl font-bold text-slate-900">Production & Plant Efficiency Intelligence</h3>
-                            <p class="text-xs text-slate-500">Filter by department, tile type, shift, preset period, or custom date range.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="clearDateRange('prod')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition">
@@ -686,25 +896,25 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Shift Sellable Yield % vs Damage % Trend</h4>
-                        <div class="relative h-72"><div id="prodYieldTrendChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="prodYieldTrendChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Cumulative Production Volume Breakdown (m²)</h4>
-                        <div class="relative h-72"><div id="prodVolumeBarChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="prodVolumeBarChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect & Damage Classification by Tile Type (m²)</h4>
-                        <div class="relative h-72"><div id="prodDamageBarChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="prodDamageBarChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Department Yield vs Overall Efficiency (%)</h4>
-                        <div class="relative h-72"><div id="prodShiftPieChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="prodShiftPieChart" class=""></div></div>
                     </div>
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
                     <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Department OEE Component Comparison (%)</h4>
-                    <div class="relative h-72"><div id="deptEfficiencyBarChart" class="h-full w-full"></div></div>
+                    <div class="chart-scroll"><div id="deptEfficiencyBarChart" class=""></div></div>
                 </div>
 
                 <!-- Granular Tile Production Table -->
@@ -824,25 +1034,25 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Machine MTBF Comparison (Minutes)</h4>
-                        <div class="relative h-72"><div id="machineMtbfBarChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="machineMtbfBarChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Machine MTTR Comparison (Minutes)</h4>
-                        <div class="relative h-72"><div id="machineMttrBarChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="machineMttrBarChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Line Speed Trend Across Shifts (m/min)</h4>
-                        <div class="relative h-72"><div id="stopLineSpeedChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="stopLineSpeedChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Department Downtime vs MTBF (Minutes)</h4>
-                        <div class="relative h-72"><div id="stopDeptBarChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="stopDeptBarChart" class=""></div></div>
                     </div>
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
                     <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Complete Stoppage Duration by Category & Machine (Minutes)</h4>
-                    <div class="relative h-80"><div id="stopCompleteGroupedChart" class="h-full w-full"></div></div>
+                    <div class="chart-scroll"><div id="stopCompleteGroupedChart"></div></div>
                 </div>
 
                 <!-- Machine Reliability Table -->
@@ -923,11 +1133,11 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Supervisor Shift Average Yield Comparison</h4>
-                        <div class="relative h-72"><div id="supYieldBarChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="supYieldBarChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Supervisor Downtime Impact Comparison</h4>
-                        <div class="relative h-72"><div id="supDowntimeBarChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="supDowntimeBarChart" class=""></div></div>
                     </div>
                 </div>
             </div>
@@ -1096,23 +1306,23 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % by Tile Type</h4>
-                        <div class="relative h-72"><div id="defectByTilePctChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="defectByTilePctChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
                         <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % by Department (Sorting 05–07)</h4>
-                        <div class="relative h-72"><div id="defectByDeptPctChart" class="h-full w-full"></div></div>
+                        <div class="chart-scroll"><div id="defectByDeptPctChart" class=""></div></div>
                     </div>
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
                     <h4 class="font-bold text-slate-900 mb-1 text-sm uppercase tracking-wider">Selected mix</h4>
                     <p id="defectMixCaption" class="text-xs text-slate-500 mb-4">Area share of the families you ticked.</p>
-                    <div class="relative h-72 max-w-xl mx-auto"><div id="defectMixChart" class="h-full w-full"></div></div>
+                    <div class="chart-scroll"><div id="defectMixChart"></div></div>
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
                     <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % Trend Across Filtered Shifts</h4>
-                    <div class="relative h-72"><div id="defectTrendPctChart" class="h-full w-full"></div></div>
+                    <div class="chart-scroll"><div id="defectTrendPctChart" class=""></div></div>
                 </div>
 
                 <!-- Breakdown Table 1: By Tile Type -->
@@ -1291,7 +1501,6 @@
                 <div class="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 class="text-lg sm:text-xl font-bold text-slate-900">System Owner Control Panel</h3>
-                        <p class="text-xs text-slate-500">Manage line speed standards, branding, WhatsApp template, user passwords, categories, shifts & audit logs.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" onclick="exportFullBackupJSON()" class="bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition">
@@ -1309,7 +1518,6 @@
                         <div>
                             <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-2.5 py-0.5 rounded-full">Owner Restricted</span>
                             <h4 class="font-bold text-slate-900 text-sm uppercase tracking-wide text-indigo-800 mt-1.5">Standard Line Speed Per Department (m/min)</h4>
-                            <p class="text-xs text-slate-500">Only the System Owner can change standard line speeds for each sorting line. Used for Plant & Department Speed Performance.</p>
                         </div>
                         <span id="stdSpeedOwnerLockBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 self-start sm:self-center">Owner Access</span>
                     </div>
@@ -1385,6 +1593,7 @@
                         <input type="password" id="admUserPassword" placeholder="Password (min 6 chars)" class="p-2.5 border rounded-xl text-sm bg-white">
                         <select id="admUserRole" class="p-2.5 border rounded-xl text-sm bg-white font-medium">
                             <option value="Supervisor">Supervisor</option>
+                            <option value="Charge Hand">Charge Hand</option>
                             <option value="Viewer">Viewer</option>
                             <option value="Owner">Owner</option>
                         </select>
@@ -1488,7 +1697,6 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h4 class="font-bold text-slate-900 text-sm uppercase tracking-wide text-slate-800">System Activity & Security Audit Logs</h4>
-                            <p class="text-xs text-slate-500">Tracks authentication events, password changes, shift entries, edits, deletions, speed standards, and exports.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <input type="text" id="auditLogSearch" oninput="renderAuditLogsTable()" placeholder="Filter user, action, or details..." class="px-3 py-1.5 border rounded-xl text-xs bg-white">
@@ -1524,10 +1732,19 @@
     <!-- Mobile Bottom Navigation Bar -->
     <nav id="mobileBottomNav" class="hidden md:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 text-slate-300 z-50 mobile-nav-safe">
         <div id="mobileBottomNavGrid" class="grid grid-cols-3 text-[11px] font-medium">
-            <button type="button" data-tab="production" onclick="switchTab('production', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2 text-emerald-400">
+            <button type="button" data-tab="dashboard" id="mobTabDashboard" onclick="switchTab('dashboard', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2">
+                <span>Dashboard</span>
+            </button>
+            <button type="button" data-tab="production" id="mobTabProduction" onclick="switchTab('production', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2 text-emerald-400">
                 <span>Production</span>
             </button>
-            <button type="button" data-tab="stoppages" onclick="switchTab('stoppages', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2">
+            <button type="button" data-tab="barcode" id="mobTabBarcode" onclick="switchTab('barcode', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2">
+                <span>Barcode</span>
+            </button>
+            <button type="button" data-tab="pallet" id="mobTabPallet" onclick="switchTab('pallet', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2">
+                <span>Pallet</span>
+            </button>
+            <button type="button" data-tab="stoppages" id="mobTabStoppages" onclick="switchTab('stoppages', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2">
                 <span>MTBF/Stops</span>
             </button>
             <button type="button" data-tab="entry" id="mobTabEntry" onclick="switchTab('entry', this)" class="mob-tab-btn flex flex-col items-center justify-center py-2">
@@ -1639,7 +1856,8 @@
             users: [
                 { Email: "owner@lankatiles.com", Name: "System Owner", Password: "Admin@123", Role: "Owner", Status: "Active" },
                 { Email: "supervisor@lankatiles.com", Name: "Shift Supervisor", Password: "Sup@123", Role: "Supervisor", Status: "Active" },
-                { Email: "viewer@lankatiles.com", Name: "Plant Viewer", Password: "View@123", Role: "Viewer", Status: "Active" }
+                { Email: "viewer@lankatiles.com", Name: "Plant Viewer", Password: "View@123", Role: "Viewer", Status: "Active" },
+                { Email: "chargehand@lankatiles.com", Name: "Charge Hand", Password: "Hand@123", Role: "Charge Hand", Status: "Active" }
             ],
             tileTypes: [
                 { TypeID: "TT_1", TileTypeName: "60x60 Standard Polished", SqMetersFactor: 0.36 },
@@ -1662,6 +1880,7 @@
             productions: [],
             productionItems: [],
             downtimes: [],
+            pallets: [],
             activityLogs: []
         };
 
@@ -1688,6 +1907,10 @@
         let defectByDeptPctChartInst = null;
         let defectTrendPctChartInst = null;
         let defectMixChartInst = null;
+        let barcodeCompareChartInst = null;
+        let dashBarcodeDayChartInst = null;
+        let dashActualDayChartInst = null;
+        let dashPlantDayChartInst = null;
 
         const DEFECT_CHART_KEY = "lankatiles_defect_chart_v1";
         const DEFECT_SERIES = [
@@ -1710,6 +1933,7 @@
                 productions: [],
                 productionItems: [],
                 downtimes: [],
+                pallets: [],
                 activityLogs: []
             };
         }
@@ -1939,6 +2163,7 @@
                         productions: Array.isArray(parsed.productions) ? parsed.productions : [],
                         productionItems: Array.isArray(parsed.productionItems) ? parsed.productionItems : [],
                         downtimes: Array.isArray(parsed.downtimes) ? parsed.downtimes : [],
+                        pallets: Array.isArray(parsed.pallets) ? parsed.pallets : [],
                         activityLogs: Array.isArray(parsed.activityLogs) ? parsed.activityLogs : []
                     };
                 }
@@ -2390,7 +2615,45 @@
             calculateLiveSummary();
         }
 
+        function ensureChartDefaults() {
+            if (!window.Chart || window.Chart.__ltReady) return;
+            window.Chart.__ltReady = true;
+            Chart.defaults.color = "#0f172a";
+            Chart.defaults.font.size = 12;
+            Chart.defaults.font.family = "Inter, sans-serif";
+            Chart.defaults.plugins.legend.position = "bottom";
+            Chart.defaults.plugins.legend.labels.boxWidth = 14;
+            Chart.defaults.plugins.legend.labels.padding = 12;
+            Chart.defaults.plugins.legend.labels.color = "#0f172a";
+            Chart.defaults.plugins.legend.labels.font = { size: 12, weight: "600" };
+            ["category", "linear"].forEach(type => {
+                const ticks = Chart.defaults.scales && Chart.defaults.scales[type] && Chart.defaults.scales[type].ticks;
+                if (!ticks) return;
+                ticks.color = "#0f172a";
+                ticks.font = { size: 11, weight: "600" };
+                ticks.autoSkip = false;
+                ticks.maxRotation = 50;
+                ticks.minRotation = 0;
+            });
+            Chart.register({
+                id: "ltLabelFit",
+                beforeInit(chart) {
+                    const host = chart.canvas && chart.canvas.parentElement;
+                    const frame = host && host.parentElement;
+                    if (!host || !frame || !frame.classList.contains("chart-scroll")) return;
+                    const labels = chart.data.labels || [];
+                    const longest = labels.reduce((max, label) => Math.max(max, String(label || "").length), 6);
+                    const mobile = window.innerWidth < 768;
+                    const per = Math.min(240, Math.max(mobile ? 86 : 64, longest * (mobile ? 7.4 : 6.2)));
+                    const needed = Math.max(frame.clientWidth || 280, labels.length * per);
+                    host.style.minWidth = needed + "px";
+                    host.style.height = (mobile ? 460 : 340) + "px";
+                }
+            });
+        }
+
         function chartContext(id) {
+            ensureChartDefaults();
             const host = document.getElementById(id);
             if (!host) return null;
             if (typeof host.getContext === "function") return host.getContext("2d");
@@ -2588,37 +2851,59 @@
             showToast("Password updated successfully!", "success");
         }
 
-        function applyRolePermissions() {
+        function roleCan(tabId) {
             const role = currentUser?.role || "Viewer";
-            const canEnter = role === "Owner" || role === "Supervisor";
-            const isOwner = role === "Owner";
+            const allow = {
+                dashboard: ["Owner", "Supervisor", "Viewer"],
+                production: ["Owner", "Supervisor", "Charge Hand"],
+                barcode: ["Owner", "Supervisor", "Charge Hand"],
+                pallet: ["Owner", "Supervisor", "Charge Hand"],
+                stoppages: ["Owner", "Supervisor", "Viewer"],
+                entry: ["Owner", "Supervisor"],
+                supervisors: ["Owner"],
+                defects: ["Owner"],
+                admin: ["Owner"]
+            };
+            return (allow[tabId] || []).includes(role);
+        }
 
-            const entryIds = ["btnTabEntry", "mobTabEntry"];
-            entryIds.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.classList.toggle("hidden", !canEnter);
+        function canEditPallets() {
+            const role = currentUser?.role || "";
+            return role === "Owner" || role === "Supervisor" || role === "Charge Hand";
+        }
+
+        function applyRolePermissions() {
+            const tabs = {
+                dashboard: ["btnTabDashboard", "mobTabDashboard"],
+                production: ["btnTabProduction", "mobTabProduction"],
+                barcode: ["btnTabBarcode", "mobTabBarcode"],
+                pallet: ["btnTabPallet", "mobTabPallet"],
+                stoppages: ["btnTabStoppages", "mobTabStoppages"],
+                entry: ["btnTabEntry", "mobTabEntry"],
+                supervisors: ["btnTabSupervisors", "mobTabSupervisors"],
+                defects: ["btnTabDefects", "mobTabDefects"],
+                admin: ["btnTabAdmin", "mobTabAdmin"]
+            };
+            Object.keys(tabs).forEach(tabId => {
+                const show = roleCan(tabId);
+                tabs[tabId].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.toggle("hidden", !show);
+                });
             });
 
-            // Supervisor Rankings, Defect & Damage % Summary, and Owner Control Panel are strictly visible to Owner only
-            const ownerOnlyIds = ["btnTabSupervisors", "mobTabSupervisors", "btnTabDefects", "mobTabDefects", "btnTabAdmin", "mobTabAdmin"];
-            ownerOnlyIds.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.classList.toggle("hidden", !isOwner);
-            });
-
-            // Adjust mobile bottom nav column count cleanly for visible tabs
             const mobGrid = document.getElementById("mobileBottomNavGrid");
             if (mobGrid) {
-                const visibleCols = isOwner ? 6 : (canEnter ? 3 : 2);
-                mobGrid.classList.remove("grid-cols-2", "grid-cols-3", "grid-cols-5", "grid-cols-6");
-                mobGrid.classList.add(`grid-cols-${visibleCols}`);
+                const visible = [...mobGrid.querySelectorAll(".mob-tab-btn")].filter(el => !el.classList.contains("hidden")).length;
+                const cols = visible <= 2 ? 2 : visible <= 4 ? 4 : 3;
+                mobGrid.classList.remove("grid-cols-2", "grid-cols-3", "grid-cols-4", "grid-cols-5", "grid-cols-6");
+                mobGrid.classList.add(`grid-cols-${cols}`);
             }
 
-            const activeTabBtn = document.querySelector(".tab-btn.dynamic-bg");
-            const activeTab = activeTabBtn?.getAttribute("data-tab") || "production";
-            if ((activeTab === "entry" && !canEnter) || ((activeTab === "admin" || activeTab === "supervisors" || activeTab === "defects") && !isOwner)) {
-                const prodBtn = document.querySelector('.tab-btn[data-tab="production"]');
-                switchTab("production", prodBtn);
+            const activeTab = document.querySelector(".tab-btn.dynamic-bg")?.getAttribute("data-tab") || "production";
+            if (!roleCan(activeTab)) {
+                const next = ["dashboard", "production", "barcode", "pallet", "stoppages", "entry"].find(roleCan) || "dashboard";
+                switchTab(next, document.querySelector(`.tab-btn[data-tab="${next}"]`));
             }
         }
 
@@ -2676,6 +2961,7 @@
                 if (Array.isArray(data.productions))      appData.productions      = data.productions;
                 if (Array.isArray(data.productionItems))  appData.productionItems  = data.productionItems;
                 if (Array.isArray(data.downtimes))        appData.downtimes        = data.downtimes;
+                if (Array.isArray(data.pallets))          appData.pallets          = data.pallets;
                 if (Array.isArray(data.tileTypes) && data.tileTypes.length > 0)
                     appData.tileTypes = data.tileTypes;
                 if (Array.isArray(data.downtimeCategories) && data.downtimeCategories.length > 0)
@@ -2707,14 +2993,8 @@
         // 7. TAB NAVIGATION
         // ==========================================
         function switchTab(tabId, triggerEl = null) {
-            const role = currentUser?.role || "Viewer";
-            if (tabId === "entry" && role !== "Owner" && role !== "Supervisor") {
-                showToast("Supervisor or Owner access required for Shift Entry.", "warning");
-                return;
-            }
-            if ((tabId === "admin" || tabId === "supervisors" || tabId === "defects") && role !== "Owner") {
-                showToast("Owner access required to view this section.", "warning");
-                recordActivityLog("Security", "Blocked Unauthorized Defect/Owner Tab Access", `User ${currentUser?.email || "Unknown"} (${role}) tried accessing ${tabId}.`);
+            if (!roleCan(tabId)) {
+                showToast("Your role cannot open this page.", "warning");
                 return;
             }
 
@@ -2747,7 +3027,10 @@
                 mobileMatch.classList.add("text-emerald-400", "font-bold");
             }
 
+            if (tabId === "dashboard") renderDashboard();
             if (tabId === "production") renderProductionAnalytics();
+            if (tabId === "barcode") renderBarcodeProduction();
+            if (tabId === "pallet") renderPalletRegister();
             if (tabId === "stoppages") renderStoppagesAnalytics();
             if (tabId === "supervisors") renderSupervisorAnalytics();
             if (tabId === "defects") renderDefectDamageAnalytics();
@@ -2770,7 +3053,10 @@
             populateStoppageMajorFilter();
             populateSupervisorDropdown();
             populateStandardSpeedInputs();
+            renderDashboard();
             renderProductionAnalytics();
+            renderBarcodeProduction();
+            renderPalletRegister();
             renderStoppagesAnalytics();
             renderAdminTables();
             renderSupervisorAnalytics();
@@ -2780,17 +3066,17 @@
         }
 
         function populateFilterTileTypes() {
-            const select = document.getElementById("filterTileProd");
-            if (!select) return;
-            const currentVal = select.value || "all";
-            let opts = '<option value="all">All Tile Types</option>';
-            appData.tileTypes.forEach(t => {
-                opts += `<option value="${escapeHtml(t.TileTypeName)}">${escapeHtml(t.TileTypeName)}</option>`;
+            ["filterTileProd", "filterTileBarcode", "filterTileDash"].forEach(id => {
+                const select = document.getElementById(id);
+                if (!select) return;
+                const currentVal = select.value || "all";
+                let opts = '<option value="all">All Tile Types</option>';
+                (appData.tileTypes || []).forEach(t => {
+                    opts += `<option value="${escapeHtml(t.TileTypeName)}">${escapeHtml(t.TileTypeName)}</option>`;
+                });
+                select.innerHTML = opts;
+                if ([...select.options].some(o => o.value === currentVal)) select.value = currentVal;
             });
-            select.innerHTML = opts;
-            if ([...select.options].some(o => o.value === currentVal)) {
-                select.value = currentVal;
-            }
         }
 
         function populateStoppageMajorFilter() {
@@ -2848,7 +3134,9 @@
             const map = {
                 prod: { period: "filterPeriodProd", from: "filterDateFromProd", to: "filterDateToProd" },
                 stop: { period: "filterPeriodStop", from: "filterDateFromStop", to: "filterDateToStop" },
-                defect: { period: "filterPeriodDefect", from: "filterDateFromDefect", to: "filterDateToDefect" }
+                defect: { period: "filterPeriodDefect", from: "filterDateFromDefect", to: "filterDateToDefect" },
+                dash: { period: "filterPeriodDash", from: "filterDateFromDash", to: "filterDateToDash" },
+                barcode: { period: "filterPeriodBarcode", from: "filterDateFromBarcode", to: "filterDateToBarcode" }
             };
             const cfg = map[scope] || map.prod;
             return {
@@ -2861,6 +3149,8 @@
         function triggerScopeRender(scope) {
             if (scope === "prod") renderProductionAnalytics();
             else if (scope === "defect") renderDefectDamageAnalytics();
+            else if (scope === "dash") renderDashboard();
+            else if (scope === "barcode") renderBarcodeProduction();
             else renderStoppagesAnalytics();
         }
 
@@ -3084,6 +3374,26 @@
                 SubDowntime: String(d.SubDowntime || "").trim(),
                 DurationMinutes: num(d.DurationMinutes)
             })).filter(d => d.EntryID);
+
+            appData.pallets = (appData.pallets || []).map(p => ({
+                EntryID: String(p.EntryID || "").trim(),
+                Department: normalizeDeptName(p.Department),
+                Date: normalizeDateValue(p.Date),
+                TileTypeName: String(p.TileTypeName || "").trim(),
+                SaleablePcs: num(p.SaleablePcs),
+                CGradePcs: num(p.CGradePcs),
+                DamagePcs: num(p.DamagePcs),
+                CutDamagePcs: num(p.CutDamagePcs),
+                CrushDamagePcs: num(p.CrushDamagePcs),
+                SaleableSqM: num(p.SaleableSqM),
+                CGradeSqM: num(p.CGradeSqM),
+                DamageSqM: num(p.DamageSqM),
+                CutDamageSqM: num(p.CutDamageSqM),
+                CrushDamageSqM: num(p.CrushDamageSqM),
+                EnteredBy: String(p.EnteredBy || "").trim(),
+                EnteredRole: String(p.EnteredRole || "").trim(),
+                CreatedAt: String(p.CreatedAt || "")
+            })).filter(p => p.EntryID);
 
             appData.tileTypes = (appData.tileTypes || []).map(t => ({
                 ...t,
@@ -5251,6 +5561,7 @@
                 productions: appData.productions,
                 productionItems: appData.productionItems,
                 downtimes: appData.downtimes,
+                pallets: appData.pallets,
                 activityLogs: appData.activityLogs
             };
             const blob = new Blob([JSON.stringify(safeBackup, null, 2)], { type: "application/json" });
@@ -5330,6 +5641,467 @@
                 });
             }
         }
+
+        function tileFactorOf(name) {
+            const found = (appData.tileTypes || []).find(t => t.TileTypeName === name);
+            return num(found?.SqMetersFactor, 0.36);
+        }
+
+        function filterPalletTiles(input) {
+            const list = document.getElementById("palletTileSuggest");
+            if (!list) return;
+            const q = (input.value || "").trim().toLowerCase();
+            const matches = (appData.tileTypes || []).filter(t => !q || String(t.TileTypeName || "").toLowerCase().includes(q)).slice(0, 40);
+            list.innerHTML = matches.length
+                ? matches.map(t => `<button type="button" onmousedown="event.preventDefault()" onclick="pickPalletTile(this)" data-name="${escapeHtml(t.TileTypeName)}" data-factor="${t.SqMetersFactor}" class="block w-full text-left px-3 py-2.5 text-xs hover:bg-emerald-50 border-b border-slate-100"><span class="font-semibold text-slate-800">${escapeHtml(t.TileTypeName)}</span><span class="block text-[10px] text-slate-400">${t.SqMetersFactor} m² / pc</span></button>`).join("")
+                : `<div class="px-3 py-2 text-xs text-slate-400">No tile type matches.</div>`;
+            list.classList.remove("hidden");
+        }
+
+        function pickPalletTile(btn) {
+            const wrap = document.getElementById("palletTileWrap");
+            const input = document.getElementById("palletTileSearch");
+            const name = btn.getAttribute("data-name") || "";
+            if (input) input.value = name;
+            if (wrap) {
+                wrap.dataset.tileName = name;
+                wrap.dataset.factor = btn.getAttribute("data-factor") || "0.36";
+            }
+            document.getElementById("palletTileSuggest")?.classList.add("hidden");
+        }
+
+        function commitPalletTileName() {
+            const wrap = document.getElementById("palletTileWrap");
+            const input = document.getElementById("palletTileSearch");
+            if (!wrap || !input) return "";
+            const typed = input.value.trim();
+            const exact = (appData.tileTypes || []).find(t => String(t.TileTypeName || "").toLowerCase() === typed.toLowerCase());
+            if (exact) {
+                wrap.dataset.tileName = exact.TileTypeName;
+                wrap.dataset.factor = String(exact.SqMetersFactor);
+                input.value = exact.TileTypeName;
+                return exact.TileTypeName;
+            }
+            if (wrap.dataset.tileName && input.value.trim() === wrap.dataset.tileName) return wrap.dataset.tileName;
+            return "";
+        }
+
+        function savePalletEntry() {
+            if (!canEditPallets()) {
+                showToast("Only Owner, Supervisor or Charge Hand can save pallet entries.", "error");
+                return;
+            }
+            const dept = document.getElementById("palletDept")?.value || "Sorting 05";
+            const dateVal = document.getElementById("palletDate")?.value || "";
+            const tile = commitPalletTileName();
+            const sale = num(document.getElementById("palletSaleable")?.value);
+            const cGrade = num(document.getElementById("palletCGrade")?.value);
+            const damage = num(document.getElementById("palletDamage")?.value);
+            const cut = num(document.getElementById("palletCut")?.value);
+            const crush = num(document.getElementById("palletCrush")?.value);
+            if (!dateVal) {
+                showToast("Select the pallet date.", "warning");
+                return;
+            }
+            if (!tile) {
+                showToast("Search and select a tile type.", "warning");
+                return;
+            }
+            if (sale + cGrade + damage + cut + crush <= 0) {
+                showToast("Enter at least one barcode quantity.", "warning");
+                return;
+            }
+            const factor = tileFactorOf(tile);
+            const entry = {
+                EntryID: "PALLET_" + Date.now(),
+                Department: dept,
+                Date: dateVal,
+                TileTypeName: tile,
+                SaleablePcs: sale,
+                CGradePcs: cGrade,
+                DamagePcs: damage,
+                CutDamagePcs: cut,
+                CrushDamagePcs: crush,
+                SaleableSqM: Number((sale * factor).toFixed(2)),
+                CGradeSqM: Number((cGrade * factor).toFixed(2)),
+                DamageSqM: Number((damage * factor).toFixed(2)),
+                CutDamageSqM: Number((cut * factor).toFixed(2)),
+                CrushDamageSqM: Number((crush * factor).toFixed(2)),
+                EnteredBy: currentUser?.email || "",
+                EnteredRole: currentUser?.role || "",
+                CreatedAt: new Date().toISOString()
+            };
+            if (!Array.isArray(appData.pallets)) appData.pallets = [];
+            appData.pallets.push(entry);
+            persistLocalState();
+            enqueueSyncTask("palletEntry", entry);
+            recordActivityLog("Production", "Saved Pallet Barcode", `${dept} • ${dateVal} • ${tile} • Saleable ${sale} pcs`);
+            ["palletSaleable", "palletCGrade", "palletDamage", "palletCut", "palletCrush"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = "0";
+            });
+            renderPalletRegister();
+            showToast("Pallet barcode entry saved.", "success");
+        }
+
+        async function deletePalletEntry(entryId) {
+            if (!canEditPallets()) {
+                showToast("You cannot delete pallet entries.", "error");
+                return;
+            }
+            const ok = await customConfirm("Delete this pallet barcode entry?", "Delete Pallet");
+            if (!ok) return;
+            appData.pallets = (appData.pallets || []).filter(p => p.EntryID !== entryId);
+            persistLocalState();
+            enqueueSyncTask("palletDelete", { entryId });
+            recordActivityLog("Production", "Deleted Pallet Barcode", entryId);
+            renderPalletRegister();
+            showToast("Pallet entry deleted.", "info");
+        }
+
+        function renderPalletRegister() {
+            const body = document.getElementById("palletRecentBody");
+            if (!body) return;
+            const dateEl = document.getElementById("palletDate");
+            if (dateEl && !dateEl.value) dateEl.value = getTodayDateStr();
+            const rows = (appData.pallets || []).slice().sort((a, b) => String(b.Date).localeCompare(String(a.Date)) || String(b.CreatedAt).localeCompare(String(a.CreatedAt)));
+            body.innerHTML = rows.length ? rows.map(p => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 whitespace-nowrap">${escapeHtml(p.Date)}</td>
+                    <td class="p-3">${escapeHtml(p.Department)}</td>
+                    <td class="p-3 font-semibold">${escapeHtml(p.TileTypeName)}</td>
+                    <td class="p-3">${p.SaleablePcs} pcs<div class="text-[10px] text-slate-400">${num(p.SaleableSqM).toFixed(2)} m²</div></td>
+                    <td class="p-3">${p.CGradePcs} pcs<div class="text-[10px] text-slate-400">${num(p.CGradeSqM).toFixed(2)} m²</div></td>
+                    <td class="p-3">${p.DamagePcs} pcs</td>
+                    <td class="p-3">${p.CutDamagePcs} pcs</td>
+                    <td class="p-3">${p.CrushDamagePcs} pcs</td>
+                    <td class="p-3 text-[11px] text-slate-500">${escapeHtml(p.EnteredBy)}</td>
+                    <td class="p-3"><button type="button" onclick="deletePalletEntry('${escapeHtml(p.EntryID)}')" class="text-rose-600 text-xs font-semibold">Delete</button></td>
+                </tr>`).join("") : `<tr><td colspan="10" class="p-4 text-center text-slate-400">No pallet entries yet.</td></tr>`;
+        }
+
+        function palletFilterOpts(prefix) {
+            return {
+                dept: document.getElementById(`filterDept${prefix}`)?.value || "all",
+                tile: document.getElementById(`filterTile${prefix}`)?.value || "all",
+                shift: document.getElementById(`filterShift${prefix}`)?.value || "all",
+                period: document.getElementById(`filterPeriod${prefix}`)?.value || "all",
+                from: document.getElementById(`filterDateFrom${prefix}`)?.value || "",
+                to: document.getElementById(`filterDateTo${prefix}`)?.value || ""
+            };
+        }
+
+        function filteredPallets(opts) {
+            return (appData.pallets || []).filter(row => {
+                if (opts.dept !== "all" && normalizeDeptName(row.Department) !== normalizeDeptName(opts.dept)) return false;
+                if (opts.tile !== "all" && row.TileTypeName !== opts.tile) return false;
+                if (opts.period === "daily") return normalizeDateValue(row.Date) === lastProductionDayParts().morningEvening;
+                const date = normalizeDateValue(row.Date);
+                const from = normalizeDateValue(opts.from);
+                const to = normalizeDateValue(opts.to);
+                if (from && (!date || date < from)) return false;
+                if (to && (!date || date > to)) return false;
+                return true;
+            });
+        }
+
+        function filteredActualPack(opts) {
+            let prods = (appData.productions || []).filter(p => {
+                if (opts.dept !== "all" && normalizeDeptName(p.Department) !== normalizeDeptName(opts.dept)) return false;
+                if (opts.shift && opts.shift !== "all" && normalizeShiftName(p.Shift) !== normalizeShiftName(opts.shift)) return false;
+                return matchesDateAndPeriod(p.Date, opts.period, opts.from, opts.to, p.Shift);
+            });
+            const prodById = {};
+            prods.forEach(p => { prodById[p.EntryID] = p; });
+            let items = (appData.productionItems || []).filter(it => prodById[it.EntryID] && (opts.tile === "all" || it.TileTypeName === opts.tile)).map(it => ({
+                ...it,
+                Date: prodById[it.EntryID].Date,
+                Shift: prodById[it.EntryID].Shift
+            }));
+            if (opts.tile && opts.tile !== "all") {
+                const ids = new Set(items.map(it => it.EntryID));
+                prods = prods.filter(p => ids.has(p.EntryID));
+            }
+            return { prods, items };
+        }
+
+        function sumPalletSqM(rows) {
+            const total = { sale: 0, c: 0, damage: 0, cut: 0, crush: 0 };
+            rows.forEach(r => {
+                total.sale += num(r.SaleableSqM);
+                total.c += num(r.CGradeSqM);
+                total.damage += num(r.DamageSqM);
+                total.cut += num(r.CutDamageSqM);
+                total.crush += num(r.CrushDamageSqM);
+            });
+            total.all = total.sale + total.c + total.damage + total.cut + total.crush;
+            total.damageAll = total.damage + total.cut + total.crush;
+            return total;
+        }
+
+        function sharePct(part, total) {
+            return total > 0 ? (part / total) * 100 : 0;
+        }
+
+        function productionDayOf(dateStr, shiftName) {
+            const date = normalizeDateValue(dateStr);
+            if (!date) return "";
+            return normalizeShiftName(shiftName) === "Night" ? addDaysISO(date, 1) : date;
+        }
+
+        function plantMetricsFor(prods) {
+            const shiftHours = Math.max(1, parseFloat(document.getElementById("stopShiftHoursInput")?.value) || 8);
+            const shiftMins = shiftHours * 60;
+            const scheduled = prods.length * shiftMins;
+            const ids = new Set(prods.map(p => p.EntryID));
+            const down = (appData.downtimes || []).filter(d => ids.has(d.EntryID)).reduce((s, d) => s + num(d.DurationMinutes), 0);
+            const uptime = Math.max(0, scheduled - down);
+            const availability = scheduled > 0 ? (uptime / scheduled) * 100 : 0;
+            const sorted = prods.reduce((s, p) => s + num(p.TotalSortedSqM), 0);
+            const sellable = prods.reduce((s, p) => s + num(p.TotalSellableSqM), 0);
+            const yieldPct = sorted > 0 ? (sellable / sorted) * 100 : 0;
+            const perf = prods.length ? prods.reduce((s, p) => {
+                const std = getStandardSpeedForDept(p.Department) || 25;
+                return s + Math.max(0, Math.min(100, ((num(p.LineSpeed, 25)) / std) * 100));
+            }, 0) / prods.length : 0;
+            const efficiency = prods.length ? (availability / 100) * (perf / 100) * (yieldPct / 100) * 100 : 0;
+            return { availability, efficiency, sorted };
+        }
+
+        function renderBarcodeProduction() {
+            if (!document.getElementById("bcSaleable")) return;
+            const opts = palletFilterOpts("Barcode");
+            opts.shift = "all";
+            const pallets = filteredPallets(opts);
+            const actual = filteredActualPack(opts);
+            const pcs = { sale: 0, c: 0, damage: 0, cut: 0, crush: 0 };
+            pallets.forEach(r => {
+                pcs.sale += num(r.SaleablePcs);
+                pcs.c += num(r.CGradePcs);
+                pcs.damage += num(r.DamagePcs);
+                pcs.cut += num(r.CutDamagePcs);
+                pcs.crush += num(r.CrushDamagePcs);
+            });
+            const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+            set("bcSaleable", `${pcs.sale} pcs`);
+            set("bcCGrade", `${pcs.c} pcs`);
+            set("bcDamage", `${pcs.damage} pcs`);
+            set("bcCut", `${pcs.cut} pcs`);
+            set("bcCrush", `${pcs.crush} pcs`);
+
+            const map = {};
+            const bucket = (name) => {
+                if (!map[name]) map[name] = {
+                    tile: name,
+                    bSell: 0, bC: 0, bDmg: 0, aSell: 0, aC: 0, aDmg: 0,
+                    bSellPcs: 0, bCPcs: 0, bDmgPcs: 0, aSellPcs: 0, aCPcs: 0, aDmgPcs: 0
+                };
+                return map[name];
+            };
+            pallets.forEach(p => {
+                const row = bucket(p.TileTypeName || "Unspecified");
+                row.bSell += num(p.SaleableSqM);
+                row.bC += num(p.CGradeSqM);
+                row.bDmg += num(p.DamageSqM) + num(p.CutDamageSqM) + num(p.CrushDamageSqM);
+                row.bSellPcs += num(p.SaleablePcs);
+                row.bCPcs += num(p.CGradePcs);
+                row.bDmgPcs += num(p.DamagePcs) + num(p.CutDamagePcs) + num(p.CrushDamagePcs);
+            });
+            actual.items.forEach(it => {
+                const row = bucket(it.TileTypeName || "Unspecified");
+                row.aSell += num(it.SellableSqM);
+                row.aC += num(it.CGradeSqM);
+                row.aDmg += num(it.DamagesSqM);
+                row.aSellPcs += Math.max(0, num(it.SellablePcs) - num(it.SortingDamages));
+                row.aCPcs += num(it.CGradePcs);
+                row.aDmgPcs += num(it.DamagePcs) + num(it.SortingDamages) + num(it.BeforeSquaringDamages) + num(it.PolishingDamages) + num(it.SquaringDamages);
+            });
+            const cell = (pcs, tone) => `<td class="p-3 font-semibold ${tone}">${pcs.toFixed(0)}</td>`;
+            const rows = Object.values(map).sort((a, b) => a.tile.localeCompare(b.tile));
+            const body = document.getElementById("barcodeCompareBody");
+            if (body) {
+                body.innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50">
+                    <td class="p-3 font-semibold">${escapeHtml(r.tile)}</td>
+                    ${cell(r.bSellPcs, "text-emerald-700")}
+                    ${cell(r.aSellPcs, "")}
+                    ${cell(r.bCPcs, "text-amber-700")}
+                    ${cell(r.aCPcs, "")}
+                    ${cell(r.bDmgPcs, "text-rose-700")}
+                    ${cell(r.aDmgPcs, "")}
+                </tr>`).join("") : `<tr><td colspan="7" class="p-4 text-center text-slate-400">No barcode or actual rows for this filter.</td></tr>`;
+            }
+            const totals = rows.reduce((s, r) => {
+                s.bSellPcs += r.bSellPcs; s.aSellPcs += r.aSellPcs;
+                s.bCPcs += r.bCPcs; s.aCPcs += r.aCPcs;
+                s.bDmgPcs += r.bDmgPcs; s.aDmgPcs += r.aDmgPcs;
+                return s;
+            }, { bSellPcs: 0, aSellPcs: 0, bCPcs: 0, aCPcs: 0, bDmgPcs: 0, aDmgPcs: 0 });
+            const ctx = chartContext("barcodeCompareChart");
+            barcodeCompareChartInst = safeDestroyChart(barcodeCompareChartInst);
+            if (ctx) {
+                barcodeCompareChartInst = new Chart(ctx, {
+                    type: "bar",
+                    data: {
+                        labels: ["Saleable", "C Grade", "Damage"],
+                        datasets: [
+                            { label: "Barcode pcs", data: [totals.bSellPcs, totals.bCPcs, totals.bDmgPcs], backgroundColor: "#0f766e", borderRadius: 6 },
+                            { label: "Actual pcs", data: [totals.aSellPcs, totals.aCPcs, totals.aDmgPcs], backgroundColor: "#94a3b8", borderRadius: 6 }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                });
+            }
+        }
+
+        function toggleDashTypeSummary() {
+            const box = document.getElementById("dashTypeSummary");
+            const label = document.getElementById("dashTypeToggleLabel");
+            if (!box) return;
+            const open = box.classList.toggle("hidden") === false;
+            try { localStorage.setItem("lt_dash_type_open", open ? "1" : "0"); } catch (e) {}
+            if (label) label.textContent = open ? "Hide" : "Show";
+            if (open) renderDashboard();
+        }
+
+        function renderDashboard() {
+            if (!document.getElementById("dashSaleable")) return;
+            const typeBox = document.getElementById("dashTypeSummary");
+            const typeLabel = document.getElementById("dashTypeToggleLabel");
+            const typeOpen = localStorage.getItem("lt_dash_type_open") === "1";
+            if (typeBox) typeBox.classList.toggle("hidden", !typeOpen);
+            if (typeLabel) typeLabel.textContent = typeOpen ? "Hide" : "Show";
+            const opts = palletFilterOpts("Dash");
+            const pallets = filteredPallets(opts);
+            const actual = filteredActualPack(opts);
+            const sq = sumPalletSqM(pallets);
+            const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+            set("dashSaleable", `${sq.sale.toFixed(2)} m²`);
+            set("dashSaleableYield", `Yield ${sharePct(sq.sale, sq.all).toFixed(2)}%`);
+            set("dashCGrade", `${sq.c.toFixed(2)} m²`);
+            set("dashCGradePct", `${sharePct(sq.c, sq.all).toFixed(2)}%`);
+            set("dashDamage", `${sq.damage.toFixed(2)} m²`);
+            set("dashDamagePct", `${sharePct(sq.damage, sq.all).toFixed(2)}%`);
+            set("dashCut", `${sq.cut.toFixed(2)} m²`);
+            set("dashCutPct", `${sharePct(sq.cut, sq.all).toFixed(2)}%`);
+            set("dashCrush", `${sq.crush.toFixed(2)} m²`);
+            set("dashCrushPct", `${sharePct(sq.crush, sq.all).toFixed(2)}%`);
+            const actualSorted = opts.tile === "all"
+                ? actual.prods.reduce((s, p) => s + num(p.TotalSortedSqM), 0)
+                : actual.items.reduce((s, it) => s + num(it.SortedSqM), 0);
+            set("dashActualSorted", `${actualSorted.toFixed(2)} m²`);
+            const typeBody = document.getElementById("dashTypeBody");
+            if (typeBody) {
+                const byTile = {};
+                pallets.forEach(p => {
+                    const name = p.TileTypeName || "Unspecified";
+                    if (!byTile[name]) byTile[name] = { sale: 0, c: 0, damage: 0, cut: 0, crush: 0 };
+                    byTile[name].sale += num(p.SaleablePcs);
+                    byTile[name].c += num(p.CGradePcs);
+                    byTile[name].damage += num(p.DamagePcs);
+                    byTile[name].cut += num(p.CutDamagePcs);
+                    byTile[name].crush += num(p.CrushDamagePcs);
+                });
+                const tiles = Object.keys(byTile).sort();
+                typeBody.innerHTML = tiles.length ? tiles.map(name => {
+                    const r = byTile[name];
+                    const total = r.sale + r.c + r.damage + r.cut + r.crush;
+                    const pct = (part) => total > 0 ? ((part / total) * 100).toFixed(2) + "%" : "0.00%";
+                    return `<tr class="hover:bg-slate-50">
+                        <td class="p-3 font-semibold">${escapeHtml(name)}</td>
+                        <td class="p-3">${r.sale.toFixed(0)}</td>
+                        <td class="p-3 text-emerald-700 font-semibold">${pct(r.sale)}</td>
+                        <td class="p-3">${r.c.toFixed(0)}</td>
+                        <td class="p-3">${pct(r.c)}</td>
+                        <td class="p-3">${r.damage.toFixed(0)}</td>
+                        <td class="p-3">${pct(r.damage)}</td>
+                        <td class="p-3">${r.cut.toFixed(0)}</td>
+                        <td class="p-3">${pct(r.cut)}</td>
+                        <td class="p-3">${r.crush.toFixed(0)}</td>
+                        <td class="p-3">${pct(r.crush)}</td>
+                    </tr>`;
+                }).join("") : `<tr><td colspan="11" class="p-4 text-center text-slate-400">No barcode rows for this filter.</td></tr>`;
+            }
+            const plant = plantMetricsFor(actual.prods);
+            set("dashAvail", `${plant.availability.toFixed(1)}%`);
+            set("dashEff", `${plant.efficiency.toFixed(1)}%`);
+
+            const dayMap = {};
+            const day = (key) => {
+                if (!dayMap[key]) dayMap[key] = { sale: 0, c: 0, damage: 0, cut: 0, crush: 0, actual: 0, avail: 0, eff: 0, hasPlant: false };
+                return dayMap[key];
+            };
+            pallets.forEach(p => {
+                const row = day(normalizeDateValue(p.Date) || "Unknown");
+                row.sale += num(p.SaleableSqM);
+                row.c += num(p.CGradeSqM);
+                row.damage += num(p.DamageSqM);
+                row.cut += num(p.CutDamageSqM);
+                row.crush += num(p.CrushDamageSqM);
+            });
+            const byProdDay = {};
+            actual.prods.forEach(p => {
+                const key = productionDayOf(p.Date, p.Shift) || "Unknown";
+                if (!byProdDay[key]) byProdDay[key] = [];
+                byProdDay[key].push(p);
+            });
+            Object.keys(byProdDay).forEach(key => {
+                const metrics = plantMetricsFor(byProdDay[key]);
+                const row = day(key);
+                row.actual = opts.tile === "all"
+                    ? byProdDay[key].reduce((s, p) => s + num(p.TotalSortedSqM), 0)
+                    : actual.items.filter(it => productionDayOf(it.Date, it.Shift) === key).reduce((s, it) => s + num(it.SortedSqM), 0);
+                row.avail = metrics.availability;
+                row.eff = metrics.efficiency;
+                row.hasPlant = true;
+            });
+            const labels = Object.keys(dayMap).filter(k => k && k !== "Unknown").sort();
+            const useLabels = labels.length ? labels : ["No data"];
+            const series = (pick) => labels.length ? labels.map(k => Number(pick(dayMap[k]).toFixed(2))) : [0];
+
+            const ctxB = chartContext("dashBarcodeDayChart");
+            dashBarcodeDayChartInst = safeDestroyChart(dashBarcodeDayChartInst);
+            if (ctxB) {
+                dashBarcodeDayChartInst = new Chart(ctxB, {
+                    type: "bar",
+                    data: {
+                        labels: useLabels,
+                        datasets: [
+                            { label: "Saleable", data: series(r => r.sale), backgroundColor: "#10b981", stack: "bc" },
+                            { label: "C Grade", data: series(r => r.c), backgroundColor: "#f59e0b", stack: "bc" },
+                            { label: "Damage", data: series(r => r.damage), backgroundColor: "#f43f5e", stack: "bc" },
+                            { label: "Cut", data: series(r => r.cut), backgroundColor: "#8b5cf6", stack: "bc" },
+                            { label: "Crush", data: series(r => r.crush), backgroundColor: "#0ea5e9", stack: "bc" }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+                });
+            }
+            const ctxA = chartContext("dashActualDayChart");
+            dashActualDayChartInst = safeDestroyChart(dashActualDayChartInst);
+            if (ctxA) {
+                dashActualDayChartInst = new Chart(ctxA, {
+                    type: "bar",
+                    data: { labels: useLabels, datasets: [{ label: "Actual sorted m²", data: series(r => r.actual), backgroundColor: "#0f172a", borderRadius: 6 }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                });
+            }
+            const ctxP = chartContext("dashPlantDayChart");
+            dashPlantDayChartInst = safeDestroyChart(dashPlantDayChartInst);
+            if (ctxP) {
+                dashPlantDayChartInst = new Chart(ctxP, {
+                    type: "line",
+                    data: {
+                        labels: useLabels,
+                        datasets: [
+                            { label: "Availability %", data: series(r => r.avail), borderColor: "#059669", tension: 0.35 },
+                            { label: "Efficiency %", data: series(r => r.eff), borderColor: "#4f46e5", tension: 0.35 }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, suggestedMax: 100 } } }
+                });
+            }
+        }
+
         window.bootLankaTiles = bootLankaTiles;
 
 bootLankaTiles();
