@@ -113,15 +113,34 @@
             width: 100%;
             text-align: left;
         }
+        .chart-owner-tools button {
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #0f172a;
+            border-radius: 0.75rem;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 0.35rem 0.7rem;
+        }
+        .chart-owner-tools button:hover {
+            background: #f1f5f9;
+        }
         .chart-scroll {
-            overflow-x: auto;
-            overflow-y: hidden;
-            -webkit-overflow-scrolling: touch;
             width: 100%;
+            min-height: 380px;
         }
         .chart-scroll > div {
-            height: 340px;
-            min-width: 100%;
+            display: block;
+            width: 100%;
+            height: 380px !important;
+            min-height: 380px;
+            position: relative;
+        }
+        .chart-scroll > div canvas {
+            display: block !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: none !important;
         }
         @media (max-width: 767px) {
             #appDashboard {
@@ -895,7 +914,7 @@
                 <!-- Production Charts Grid -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
-                        <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Shift Sellable Yield % vs Damage % Trend</h4>
+                        <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Day Yield % vs Damage %</h4>
                         <div class="chart-scroll"><div id="prodYieldTrendChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
@@ -1041,7 +1060,7 @@
                         <div class="chart-scroll"><div id="machineMttrBarChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
-                        <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Line Speed Trend Across Shifts (m/min)</h4>
+                        <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Day Line Speed (m/min)</h4>
                         <div class="chart-scroll"><div id="stopLineSpeedChart" class=""></div></div>
                     </div>
                     <div class="glass-card p-6 rounded-3xl shadow-sm">
@@ -1321,7 +1340,7 @@
                 </div>
 
                 <div class="glass-card p-6 rounded-3xl shadow-sm">
-                    <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Defect % Trend Across Filtered Shifts</h4>
+                    <h4 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Day Defect % Trend</h4>
                     <div class="chart-scroll"><div id="defectTrendPctChart" class=""></div></div>
                 </div>
 
@@ -1420,8 +1439,14 @@
                 </div>
 
                 <!-- Step 1: Tile Production Builder -->
-                <div class="space-y-4">
-                    <h4 class="font-bold text-slate-900 text-sm uppercase tracking-wide dynamic-text">Step 1: Tile Production Breakdown</h4>
+                <div id="entryStep1" class="space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h4 class="font-bold text-slate-900 text-sm uppercase tracking-wide dynamic-text">Step 1: Tile Production Breakdown</h4>
+                        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
+                            <input id="noProductionShift" type="checkbox" onchange="toggleNoProduction()" class="w-4 h-4">
+                            No sorted production this shift
+                        </label>
+                    </div>
                     <div id="tileRowsContainer" class="space-y-3"></div>
                     <button type="button" onclick="addTileRow()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2.5 rounded-xl text-xs font-semibold transition">
                         + Add Another Tile Type
@@ -2615,53 +2640,44 @@
             calculateLiveSummary();
         }
 
+        function shortChartLabel(value) {
+            return String(value ?? "").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, year, month, day) => `${day}/${month}/${year}`);
+        }
+
         function ensureChartDefaults() {
             if (!window.Chart || window.Chart.__ltReady) return;
-            window.Chart.__ltReady = true;
-            Chart.defaults.color = "#0f172a";
-            Chart.defaults.font.size = 12;
+            Chart.defaults.color = "#64748b";
             Chart.defaults.font.family = "Inter, sans-serif";
+            Chart.defaults.font.size = 11;
             Chart.defaults.plugins.legend.position = "bottom";
-            Chart.defaults.plugins.legend.labels.boxWidth = 14;
-            Chart.defaults.plugins.legend.labels.padding = 12;
-            Chart.defaults.plugins.legend.labels.color = "#0f172a";
-            Chart.defaults.plugins.legend.labels.font = { size: 12, weight: "600" };
-            ["category", "linear"].forEach(type => {
-                const ticks = Chart.defaults.scales && Chart.defaults.scales[type] && Chart.defaults.scales[type].ticks;
-                if (!ticks) return;
-                ticks.color = "#0f172a";
-                ticks.font = { size: 11, weight: "600" };
-                ticks.autoSkip = false;
-                ticks.maxRotation = 50;
-                ticks.minRotation = 0;
-            });
-            Chart.register({
-                id: "ltLabelFit",
-                beforeInit(chart) {
-                    const host = chart.canvas && chart.canvas.parentElement;
-                    const frame = host && host.parentElement;
-                    if (!host || !frame || !frame.classList.contains("chart-scroll")) return;
-                    const labels = chart.data.labels || [];
-                    const longest = labels.reduce((max, label) => Math.max(max, String(label || "").length), 6);
-                    const mobile = window.innerWidth < 768;
-                    const per = Math.min(240, Math.max(mobile ? 86 : 64, longest * (mobile ? 7.4 : 6.2)));
-                    const needed = Math.max(frame.clientWidth || 280, labels.length * per);
-                    host.style.minWidth = needed + "px";
-                    host.style.height = (mobile ? 460 : 340) + "px";
-                }
-            });
+            Chart.defaults.plugins.legend.labels.boxWidth = 12;
+            Chart.defaults.plugins.legend.labels.padding = 14;
+            Chart.defaults.plugins.legend.labels.color = "#334155";
+            Chart.defaults.elements.line.borderWidth = 2.5;
+            Chart.defaults.elements.line.tension = 0.2;
+            Chart.defaults.elements.point.radius = 4;
+            Chart.defaults.elements.point.backgroundColor = "#ffffff";
+            Chart.defaults.elements.point.borderWidth = 2;
+            window.Chart.__ltReady = true;
         }
 
         function chartContext(id) {
             ensureChartDefaults();
             const host = document.getElementById(id);
-            if (!host) return null;
-            if (typeof host.getContext === "function") return host.getContext("2d");
+            if (!host || host.closest(".hidden")) return null;
+            host.style.display = "block";
+            host.style.position = "relative";
+            host.style.width = "100%";
+            host.style.height = "380px";
+            host.style.minHeight = "380px";
             let canvas = host.querySelector("canvas");
             if (!canvas) {
                 canvas = document.createElement("canvas");
                 host.appendChild(canvas);
             }
+            canvas.style.display = "block";
+            canvas.style.width = "100%";
+            canvas.style.height = "100%";
             return canvas.getContext("2d");
         }
 
@@ -2905,6 +2921,7 @@
                 const next = ["dashboard", "production", "barcode", "pallet", "stoppages", "entry"].find(roleCan) || "dashboard";
                 switchTab(next, document.querySelector(`.tab-btn[data-tab="${next}"]`));
             }
+            mountChartDownloads();
         }
 
         function initApp() {
@@ -3039,9 +3056,19 @@
                 renderAdminTables();
                 renderAuditLogsTable();
             }
+            requestAnimationFrame(() => {
+                if (tabId === "dashboard") renderDashboard();
+                if (tabId === "production") renderProductionAnalytics();
+                if (tabId === "barcode") renderBarcodeProduction();
+                if (tabId === "stoppages") renderStoppagesAnalytics();
+                if (tabId === "supervisors") renderSupervisorAnalytics();
+                if (tabId === "defects") renderDefectDamageAnalytics();
+                if (window.Chart && Chart.instances) Object.values(Chart.instances).forEach(chart => { try { chart.resize(); } catch (e) {} });
+            });
             if (triggerEl) {
                 window.scrollTo({ top: 0, behavior: "smooth" });
             }
+            mountChartDownloads();
         }
 
         // ==========================================
@@ -3063,6 +3090,7 @@
             renderDefectDamageAnalytics();
             renderAuditLogsTable();
             setupEntryFormDefaults();
+            mountChartDownloads();
         }
 
         function populateFilterTileTypes() {
@@ -3342,7 +3370,8 @@
                 TotalSortedSqM: num(p.TotalSortedSqM),
                 OverallSellableYield: num(p.OverallSellableYield),
                 OverallCGradePct: num(p.OverallCGradePct),
-                OverallDamagePct: num(p.OverallDamagePct)
+                OverallDamagePct: num(p.OverallDamagePct),
+                NoProduction: String(p.NoProduction || "").toLowerCase() === "yes" || p.NoProduction === true ? "Yes" : "No"
             })).filter(p => p.EntryID);
 
             appData.productionItems = (appData.productionItems || []).map(it => ({
@@ -3698,10 +3727,34 @@
             renderProductionCharts(filteredProds, tileAgg, effData);
         }
 
+        function dailyProductionSeries(prods) {
+            const map = {};
+            (prods || []).forEach(p => {
+                const day = productionDayOf(p.Date, p.Shift) || normalizeDateValue(p.Date) || "";
+                if (!day) return;
+                if (!map[day]) map[day] = { sorted: 0, sellable: 0, damage: 0, speed: 0, speedN: 0 };
+                const sorted = parseFloat(p.TotalSortedSqM) || 0;
+                const sellable = parseFloat(p.TotalSellableSqM) || 0;
+                const storedDamage = parseFloat(p.TotalDamagesSqM);
+                const damage = Number.isFinite(storedDamage) ? storedDamage : sorted * ((parseFloat(p.OverallDamagePct) || 0) / 100);
+                map[day].sorted += sorted;
+                map[day].sellable += sellable;
+                map[day].damage += damage;
+                map[day].speed += parseFloat(p.LineSpeed) || 0;
+                map[day].speedN += 1;
+            });
+            const days = Object.keys(map).sort();
+            const pct = (part, total) => total > 0 ? Number(((part / total) * 100).toFixed(2)) : 0;
+            return {
+                labels: days.length ? days.map(shortChartLabel) : ["No Records"],
+                yieldPct: days.length ? days.map(day => pct(map[day].sellable, map[day].sorted)) : [0],
+                damagePct: days.length ? days.map(day => pct(map[day].damage, map[day].sorted)) : [0],
+                speed: days.length ? days.map(day => map[day].speedN ? Number((map[day].speed / map[day].speedN).toFixed(2)) : 0) : [0]
+            };
+        }
+
         function renderProductionCharts(filteredProds, tileAgg, effData) {
-            const labels1 = filteredProds.map(p => `${p.Date} (${p.Department} - ${p.Shift})`);
-            const yieldData1 = filteredProds.map(p => parseFloat(p.OverallSellableYield) || 0);
-            const damageData1 = filteredProds.map(p => parseFloat(p.OverallDamagePct) || 0);
+            const daily = dailyProductionSeries(filteredProds);
 
             const ctx1 = chartContext("prodYieldTrendChart");
             prodYieldTrendChartInst = safeDestroyChart(prodYieldTrendChartInst);
@@ -3709,13 +3762,20 @@
                 prodYieldTrendChartInst = new Chart(ctx1, {
                     type: "line",
                     data: {
-                        labels: labels1.length > 0 ? labels1 : ["No Records"],
+                        labels: daily.labels,
                         datasets: [
-                            { label: "Sellable Yield %", data: yieldData1.length > 0 ? yieldData1 : [0], borderColor: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.12)", fill: true, tension: 0.35 },
-                            { label: "Damage %", data: damageData1.length > 0 ? damageData1 : [0], borderColor: "#f43f5e", backgroundColor: "rgba(244, 63, 94, 0.12)", fill: true, tension: 0.35 }
+                            { label: "Day Yield %", data: daily.yieldPct, borderColor: "#1d4ed8", backgroundColor: "#1d4ed8", yAxisID: "y" },
+                            { label: "Day Damage %", data: daily.damagePct, borderColor: "#e11d48", backgroundColor: "#e11d48", yAxisID: "y1" }
                         ]
                     },
-                    options: { responsive: true, maintainAspectRatio: false }
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, suggestedMax: 100, position: "left", title: { display: true, text: "Yield %" } },
+                            y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "Damage %" }, ticks: { callback: (value) => `${value}%` } }
+                        }
+                    }
                 });
             }
 
@@ -4136,19 +4196,17 @@
                 });
             }
 
-            const speedLabels = filteredProds.map(p => `${p.Date} (${p.Department} - ${p.Shift})`);
-            const speedVals = filteredProds.map(p => parseFloat(p.LineSpeed) || 25);
-
+            const dailySpeed = dailyProductionSeries(filteredProds);
             const ctx3 = chartContext("stopLineSpeedChart");
             stopLineSpeedChartInst = safeDestroyChart(stopLineSpeedChartInst);
             if (ctx3) {
                 stopLineSpeedChartInst = new Chart(ctx3, {
                     type: "line",
                     data: {
-                        labels: speedLabels.length > 0 ? speedLabels : ["No Shifts"],
-                        datasets: [{ label: "Line Speed (m/min)", data: speedVals.length > 0 ? speedVals : [0], borderColor: "#8b5cf6", backgroundColor: "rgba(139, 92, 246, 0.12)", fill: true, tension: 0.35 }]
+                        labels: dailySpeed.labels,
+                        datasets: [{ label: "Day Line Speed (m/min)", data: dailySpeed.speed, borderColor: "#1d4ed8", backgroundColor: "#1d4ed8" }]
                     },
-                    options: { responsive: true, maintainAspectRatio: false }
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: "m/min" } } } }
                 });
             }
 
@@ -4253,6 +4311,16 @@
         // ==========================================
         // 12. PRODUCTION & STOPPAGES ENTRY + EDIT
         // ==========================================
+        function toggleNoProduction() {
+            const on = Boolean(document.getElementById("noProductionShift")?.checked);
+            const step = document.getElementById("entryStep1");
+            if (!step) return;
+            const rows = step.querySelector("#tileRowsContainer");
+            const addBtn = step.querySelector("button");
+            if (rows) rows.classList.toggle("hidden", on);
+            if (addBtn) addBtn.classList.toggle("hidden", on);
+        }
+
         function setupEntryFormDefaults() {
             const dateInp = document.getElementById("entryDate");
             if (dateInp && !dateInp.value) {
@@ -4313,7 +4381,7 @@
 
         function removeTileRow(btn) {
             const container = document.getElementById("tileRowsContainer");
-            if (container.children.length <= 1) {
+            if (container.children.length <= 1 && !document.getElementById("noProductionShift")?.checked) {
                 showToast("At least one tile production row is required.", "warning");
                 return;
             }
@@ -4423,10 +4491,12 @@
             const overallCGradePct = parseFloat(document.getElementById("calcCGradePct").innerText) || 0;
             const overallDamagePct = parseFloat(document.getElementById("calcDamagePct").innerText) || 0;
 
-            if (totalSortedSqM <= 0) {
-                showToast("Sorted volume must be greater than 0 m².", "warning");
+            if (totalSortedSqM <= 0 && !document.getElementById("noProductionShift")?.checked) {
+                showToast("Sorted volume must be greater than 0 m², or mark this shift as no sorted production.", "warning");
                 return;
             }
+
+            const noProduction = Boolean(document.getElementById("noProductionShift")?.checked);
 
             const existingProd = editingId ? appData.productions.find(p => p.EntryID === editingId) : null;
             const entryId = editingId || ("ENTRY_" + Date.now());
@@ -4442,45 +4512,48 @@
                 Shift: shiftVal,
                 SupervisorEmail: supervisorEmail,
                 LineSpeed: lineSpeed,
-                TotalSellableSqM: Number(totalSellableSqM.toFixed(2)),
-                TotalCGradeSqM: Number(totalCGradeSqM.toFixed(2)),
-                TotalDamagesSqM: Number(totalDamagesSqM.toFixed(2)),
-                TotalSortedSqM: Number(totalSortedSqM.toFixed(2)),
-                OverallSellableYield: Number(overallSellableYield.toFixed(2)),
-                OverallCGradePct: Number(overallCGradePct.toFixed(2)),
-                OverallDamagePct: Number(overallDamagePct.toFixed(2))
+                TotalSellableSqM: noProduction ? 0 : Number(totalSellableSqM.toFixed(2)),
+                TotalCGradeSqM: noProduction ? 0 : Number(totalCGradeSqM.toFixed(2)),
+                TotalDamagesSqM: noProduction ? 0 : Number(totalDamagesSqM.toFixed(2)),
+                TotalSortedSqM: noProduction ? 0 : Number(totalSortedSqM.toFixed(2)),
+                OverallSellableYield: noProduction ? 0 : Number(overallSellableYield.toFixed(2)),
+                OverallCGradePct: noProduction ? 0 : Number(overallCGradePct.toFixed(2)),
+                OverallDamagePct: noProduction ? 0 : Number(overallDamagePct.toFixed(2)),
+                NoProduction: noProduction ? "Yes" : "No"
             };
 
             const items = [];
-            let missingTile = false;
-            document.querySelectorAll(".tile-row").forEach(row => {
-                const pcs = readTileRow(row);
-                if (!pcs.name) missingTile = true;
-                const m = metricsFromPcs(pcs);
-                items.push({
-                    EntryID: entryId,
-                    TileTypeName: pcs.name,
-                    SortedPcs: pcs.sorted,
-                    SellablePcs: pcs.sellable,
-                    CGradePcs: pcs.cGrade,
-                    DamagePcs: pcs.damage,
-                    BeforeSquaringDamages: pcs.before,
-                    SquaringDamages: pcs.squaring,
-                    PolishingDamages: pcs.polishing,
-                    DiagonalDamage: pcs.diag,
-                    SizeOutDamages: pcs.sizeOut,
-                    SortingDamages: pcs.sorting,
-                    DiagonalCGrade: pcs.diagCGrade,
-                    SizeOutCGrade: pcs.sizeOutCGrade,
-                    SellableSqM: Number(m.sellableSqM.toFixed(2)),
-                    CGradeSqM: Number(m.cGradeSqM.toFixed(2)),
-                    DamagesSqM: Number(m.damagesSqM.toFixed(2)),
-                    SortedSqM: Number(m.sortedSqM.toFixed(2))
+            if (!noProduction) {
+                let missingTile = false;
+                document.querySelectorAll(".tile-row").forEach(row => {
+                    const pcs = readTileRow(row);
+                    if (!pcs.name) missingTile = true;
+                    const m = metricsFromPcs(pcs);
+                    items.push({
+                        EntryID: entryId,
+                        TileTypeName: pcs.name,
+                        SortedPcs: pcs.sorted,
+                        SellablePcs: pcs.sellable,
+                        CGradePcs: pcs.cGrade,
+                        DamagePcs: pcs.damage,
+                        BeforeSquaringDamages: pcs.before,
+                        SquaringDamages: pcs.squaring,
+                        PolishingDamages: pcs.polishing,
+                        DiagonalDamage: pcs.diag,
+                        SizeOutDamages: pcs.sizeOut,
+                        SortingDamages: pcs.sorting,
+                        DiagonalCGrade: pcs.diagCGrade,
+                        SizeOutCGrade: pcs.sizeOutCGrade,
+                        SellableSqM: Number(m.sellableSqM.toFixed(2)),
+                        CGradeSqM: Number(m.cGradeSqM.toFixed(2)),
+                        DamagesSqM: Number(m.damagesSqM.toFixed(2)),
+                        SortedSqM: Number(m.sortedSqM.toFixed(2))
+                    });
                 });
-            });
-            if (missingTile) {
-                showToast("Search and select a tile type on every row.", "warning");
-                return;
+                if (missingTile) {
+                    showToast("Search and select a tile type on every row.", "warning");
+                    return;
+                }
             }
 
             const downtimes = [];
@@ -4512,7 +4585,7 @@
             recordActivityLog(
                 "Production",
                 editingId ? "Updated Shift Production" : "Saved Shift Production",
-                `${dept} • ${dateVal} • ${shiftVal} Shift • Sorted: ${totalSortedSqM.toFixed(2)} m² • Yield: ${overallSellableYield.toFixed(2)}%`
+                `${dept} • ${dateVal} • ${shiftVal} Shift • ${noProduction ? "No sorted production" : `Sorted: ${totalSortedSqM.toFixed(2)} m²`} • Yield: ${overallSellableYield.toFixed(2)}%`
             );
 
             cancelEditing();
@@ -4541,6 +4614,10 @@
             document.getElementById("entryDate").value = prod.Date || getTodayDateStr();
             document.getElementById("entryShift").value = prod.Shift || "Morning";
             document.getElementById("entryLineSpeed").value = prod.LineSpeed ?? 25;
+            const noProduction = prod.NoProduction === "Yes" || (num(prod.TotalSortedSqM) <= 0 && appData.productionItems.filter(i => i.EntryID === entryId).length === 0);
+            const noProdBox = document.getElementById("noProductionShift");
+            if (noProdBox) noProdBox.checked = noProduction;
+            toggleNoProduction();
 
             const tileContainer = document.getElementById("tileRowsContainer");
             tileContainer.innerHTML = "";
@@ -4575,6 +4652,9 @@
             document.getElementById("downtimeRowsContainer").innerHTML = "";
             document.getElementById("entryDate").valueAsDate = new Date();
             document.getElementById("entryLineSpeed").value = "25";
+            const noProdBox = document.getElementById("noProductionShift");
+            if (noProdBox) noProdBox.checked = false;
+            toggleNoProduction();
             setupEntryFormDefaults();
         }
 
@@ -4991,7 +5071,7 @@
                 deptStats[dName].entryIds.add(prod.EntryID);
                 addInto(deptStats[dName]);
 
-                const sKey = `${prod.Date} (${dName} - ${prod.Shift})`;
+                const sKey = productionDayOf(prod.Date, prod.Shift) || normalizeDateValue(prod.Date) || "Unknown";
                 if (!shiftSeriesMap[sKey]) shiftSeriesMap[sKey] = freshDefectBucket({ label: sKey });
                 addInto(shiftSeriesMap[sKey]);
             });
@@ -5050,7 +5130,7 @@
                 sizeOutCPct: totals.sortedSqM > 0 ? (totals.sizeOutCSqM / totals.sortedSqM) * 100 : 0,
                 tileRows: Object.values(tileStats).map(withPct),
                 deptRows: Object.values(deptStats).map(r => ({ ...withPct(r), shiftsCount: r.entryIds.size })),
-                shiftSeries: Object.values(shiftSeriesMap).map(s => {
+                shiftSeries: Object.values(shiftSeriesMap).sort((a, b) => String(a.label).localeCompare(String(b.label))).map(s => {
                     const row = withPct(s);
                     return {
                         label: s.label,
@@ -5271,7 +5351,12 @@
                 tension: 0.35
             }));
 
-            const yScale = { beginAtZero: true, stacked: prefs.layout === "stack", title: { display: true, text: prefs.measure === "area" ? "Area m²" : "Percent" } };
+            const yScale = {
+                beginAtZero: true,
+                stacked: prefs.layout === "stack",
+                title: { display: true, text: prefs.measure === "area" ? "Area m²" : "% of Production" },
+                ticks: prefs.measure === "area" ? undefined : { callback: (value) => `${value}%` }
+            };
             const xScale = { stacked: prefs.layout === "stack" };
 
             const tileLabels = summary.tileRows.map(row => row.tileType);
@@ -5308,10 +5393,10 @@
                 defectTrendPctChartInst = new Chart(ctxTrend, {
                     type: "line",
                     data: {
-                        labels: sLabels.length > 0 ? sLabels : ["No Shifts"],
+                        labels: sLabels.length > 0 ? sLabels.map(shortChartLabel) : ["No days"],
                         datasets: valuesFor(summary.shiftSeries).map(ds => ({ ...ds, fill: false }))
                     },
-                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: prefs.measure === "area" ? "Area m²" : "Percent" } } } }
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: yScale } }
                 });
             }
 
@@ -6100,6 +6185,214 @@
                     options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, suggestedMax: 100 } } }
                 });
             }
+        }
+
+        function mountChartDownloads() {
+            document.querySelectorAll(".chart-scroll").forEach(frame => {
+                const host = frame.querySelector("[id]");
+                if (!host) return;
+                let bar = frame.previousElementSibling;
+                if (!bar || !bar.classList.contains("chart-owner-tools")) {
+                    bar = document.createElement("div");
+                    bar.className = "chart-owner-tools hidden flex justify-end gap-2 mb-2";
+                    bar.innerHTML = `<button type="button" onclick="downloadChartImage('${host.id}')">Image</button><button type="button" onclick="downloadChartExcel('${host.id}')">Excel</button>`;
+                    frame.parentNode.insertBefore(bar, frame);
+                }
+            });
+            const owner = currentUser?.role === "Owner";
+            document.querySelectorAll(".chart-owner-tools").forEach(el => el.classList.toggle("hidden", !owner));
+        }
+
+        function chartRecord(hostId) {
+            if (!currentUser || currentUser.role !== "Owner") {
+                showToast("Only the System Owner can download graphs.", "error");
+                return null;
+            }
+            const host = document.getElementById(hostId);
+            const canvas = host && (host.tagName === "CANVAS" ? host : host.querySelector("canvas"));
+            const chart = canvas && window.Chart && Chart.getChart(canvas);
+            if (!chart) {
+                showToast("Open the page so the graph can load, then download it.", "warning");
+                return null;
+            }
+            return { canvas, chart };
+        }
+
+        function downloadChartImage(hostId) {
+            const rec = chartRecord(hostId);
+            if (!rec) return;
+            const a = document.createElement("a");
+            a.href = rec.chart.toBase64Image("image/png", 1);
+            a.download = `LankaTiles_${hostId}.png`;
+            a.click();
+        }
+
+        function crc32Bytes(bytes) {
+            if (!crc32Bytes.table) {
+                const table = new Uint32Array(256);
+                for (let n = 0; n < 256; n++) {
+                    let c = n;
+                    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+                    table[n] = c >>> 0;
+                }
+                crc32Bytes.table = table;
+            }
+            let crc = 0xffffffff;
+            for (let i = 0; i < bytes.length; i++) crc = crc32Bytes.table[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+            return (crc ^ 0xffffffff) >>> 0;
+        }
+
+        function zipStore(files) {
+            const enc = new TextEncoder();
+            const parts = [];
+            const centrals = [];
+            let offset = 0;
+            files.forEach(file => {
+                const name = enc.encode(file.name);
+                const data = typeof file.data === "string" ? enc.encode(file.data) : file.data;
+                const crc = crc32Bytes(data);
+                const local = new Uint8Array(30 + name.length + data.length);
+                const view = new DataView(local.buffer);
+                view.setUint32(0, 0x04034b50, true);
+                view.setUint16(4, 20, true);
+                view.setUint32(14, crc, true);
+                view.setUint32(18, data.length, true);
+                view.setUint32(22, data.length, true);
+                view.setUint16(26, name.length, true);
+                local.set(name, 30);
+                local.set(data, 30 + name.length);
+                parts.push(local);
+                const central = new Uint8Array(46 + name.length);
+                const cv = new DataView(central.buffer);
+                cv.setUint32(0, 0x02014b50, true);
+                cv.setUint16(4, 20, true);
+                cv.setUint16(6, 20, true);
+                cv.setUint32(16, crc, true);
+                cv.setUint32(20, data.length, true);
+                cv.setUint32(24, data.length, true);
+                cv.setUint16(28, name.length, true);
+                cv.setUint32(42, offset, true);
+                central.set(name, 46);
+                centrals.push(central);
+                offset += local.length;
+            });
+            const centralSize = centrals.reduce((sum, part) => sum + part.length, 0);
+            const end = new Uint8Array(22);
+            const ev = new DataView(end.buffer);
+            ev.setUint32(0, 0x06054b50, true);
+            ev.setUint16(8, files.length, true);
+            ev.setUint16(10, files.length, true);
+            ev.setUint32(12, centralSize, true);
+            ev.setUint32(16, offset, true);
+            const out = new Uint8Array(offset + centralSize + 22);
+            let pos = 0;
+            parts.forEach(part => { out.set(part, pos); pos += part.length; });
+            centrals.forEach(part => { out.set(part, pos); pos += part.length; });
+            out.set(end, pos);
+            return out;
+        }
+
+        function xmlText(value) {
+            return String(value ?? "").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+        }
+
+        function excelColumn(index) {
+            let n = index + 1;
+            let name = "";
+            while (n > 0) {
+                const rem = (n - 1) % 26;
+                name = String.fromCharCode(65 + rem) + name;
+                n = Math.floor((n - 1) / 26);
+            }
+            return name;
+        }
+
+        function buildExcelChartFile(title, labels, datasets, chartType) {
+            const rows = Math.max(labels.length, 1);
+            const lastRow = rows + 1;
+            const header = ["Category"].concat(datasets.map((set, i) => set.label || ("Series " + (i + 1))));
+            let sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetData>`;
+            const writeRow = (rowNum, cells) => {
+                sheet += `<row r="${rowNum}">`;
+                cells.forEach((cell, index) => {
+                    const ref = excelColumn(index) + rowNum;
+                    if (typeof cell === "number") sheet += `<c r="${ref}"><v>${cell}</v></c>`;
+                    else sheet += `<c r="${ref}" t="inlineStr"><is><t>${xmlText(cell)}</t></is></c>`;
+                });
+                sheet += `</row>`;
+            };
+            writeRow(1, header);
+            for (let r = 0; r < rows; r++) {
+                writeRow(r + 2, [labels[r] || ""].concat(datasets.map(set => Number(set.data[r]) || 0)));
+            }
+            sheet += `</sheetData><drawing r:id="rId1"/></worksheet>`;
+
+            const seriesXml = datasets.map((set, index) => {
+                const col = excelColumn(index + 1);
+                const values = set.data.slice(0, rows).map(v => Number(v) || 0);
+                const nums = values.map(v => `<c:pt idx="${values.indexOf(v)}"><c:v>${v}</c:v></c:pt>`);
+                const points = values.map((v, i) => `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`).join("");
+                const cats = labels.slice(0, rows).map((label, i) => `<c:pt idx="${i}"><c:v>${xmlText(label)}</c:v></c:pt>`).join("");
+                const chartName = chartType === "line" ? "lineChart" : "barChart";
+                return { chartName, xml: `<c:ser><c:idx val="${index}"/><c:order val="${index}"/><c:tx><c:v>${xmlText(set.label || ("Series " + (index + 1)))}</c:v></c:tx><c:cat><c:strRef><c:f>Data!$${excelColumn(0)}$2:$${excelColumn(0)}$${lastRow}</c:f><c:strCache><c:ptCount val="${rows}"/>${cats}</c:strCache></c:strRef></c:cat><c:val><c:numRef><c:f>Data!$${col}$2:$${col}$${lastRow}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${rows}"/>${points}</c:numCache></c:numRef></c:val></c:ser>`, unused: nums };
+            });
+            const plot = chartType === "line"
+                ? `<c:lineChart><c:grouping val="standard"/>${seriesXml.map(s => s.xml).join("")}<c:axId val="1"/><c:axId val="2"/></c:lineChart>`
+                : `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>${seriesXml.map(s => s.xml).join("")}<c:axId val="1"/><c:axId val="2"/></c:barChart>`;
+            const chart = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<c:chart>
+<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1400"/><a:t>${xmlText(title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+<c:plotArea>${plot}
+<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:majorTickMark val="out"/><c:tickLblPos val="nextTo"/><c:crossAx val="2"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx>
+<c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:majorTickMark val="out"/><c:tickLblPos val="nextTo"/><c:crossAx val="1"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>
+</c:plotArea>
+<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>
+<c:plotVisOnly val="1"/>
+</c:chart>
+</c:chartSpace>`;
+            const drawing = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<xdr:twoCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${lastRow + 1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${Math.max(6, header.length + 2)}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${lastRow + 18}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Chart 1"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>
+<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic>
+</xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>`;
+            const files = [
+                { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>` },
+                { name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+                { name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+                { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>` },
+                { name: "xl/worksheets/sheet1.xml", data: sheet },
+                { name: "xl/worksheets/_rels/sheet1.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>` },
+                { name: "xl/drawings/drawing1.xml", data: drawing },
+                { name: "xl/drawings/_rels/drawing1.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/></Relationships>` },
+                { name: "xl/charts/chart1.xml", data: chart }
+            ];
+            return zipStore(files);
+        }
+
+        function downloadChartExcel(hostId) {
+            const rec = chartRecord(hostId);
+            if (!rec) return;
+            const labels = (rec.chart.data.labels || []).map(label => String(label ?? ""));
+            const datasets = (rec.chart.data.datasets || []).map(set => ({
+                label: set.label || "Series",
+                data: (set.data || []).map(value => Number(value) || 0)
+            })).filter(set => set.data.length);
+            if (!labels.length || !datasets.length) {
+                showToast("This graph has no data to export.", "warning");
+                return;
+            }
+            const title = hostId.replace(/Chart|Inst/g, " ").replace(/([A-Z])/g, " $1").trim();
+            const bytes = buildExcelChartFile(title, labels, datasets, rec.chart.config.type === "line" ? "line" : "bar");
+            const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `LankaTiles_${hostId}.xlsx`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
         }
 
         window.bootLankaTiles = bootLankaTiles;
